@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-12: planned phase 11, the test lab (`docs/plan.md`): a read-only script (`scripts/snap.sh`) lists what an app creates, and we compare that with `taydic uninstall --dry-run`. Cleanup is now phase 12. His "Show app's files" idea (a read-only `taydic files <name>`) can wait (his call).
+
 2026-11-02 (night): his Zen uninstall missed `~/Library/Caches/Mozilla/updates/Applications/Zen` (four levels deep; the cask's zap list has it). Now, when the answer to `--zap` is No (and in `--dry-run`), the brew flow reads the cask's zap list (`ZapList.swift`) and offers what exists: sure only in a Library folder and named after the app, the rest asked separately with the fuzzy ones; no `rmdir` (his choice). 146 tests. Damba tested the dry-runs: `zen` (the Mozilla folder, noted), `vscodium` (`com.vscodium.sfl4` ticked, `~/.vscode-oss` 327 MB asked separately). Committed (`f0534fa`), installed as **1.2.0** (his choice), checked with `cmp` and `--version`, pushed. His real `uninstall zen` with it worked: 5 moved, the Mozilla folder too. Small gap: without Full Disk Access, zap paths in protected folders are silently not found.
 
 2026-11-02 (later): `leftovers mozilla` offered `/Library/Application Support/Mozilla`, which is macOS's (Apple Passwords for Firefox, from its data template). The denylist now refuses every path macOS's data template installed (`pkgutil --files com.apple.files.data-template`, read once). 138 tests. Damba tested it (`leftovers mozilla` finds nothing now) and removed the empty Chrome and Spotify download folders. Committed (`e2d150b`), installed as **1.1.3** (his choice), checked with `cmp` and `--version`, pushed.
@@ -12,7 +14,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-His next idea, or the Cleanup phase (`docs/plan.md`, phase 11).
+Phase 11, the test lab (`docs/plan.md`), step 1: the read-only snapshot script, tested on fixtures, then his baseline run.
 
 ## Open issues
 
