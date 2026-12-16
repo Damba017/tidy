@@ -26,7 +26,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11: Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-16): `before obsidian` → install, use, quit → `after` → I run `scripts/report.sh obsidian` → his dry-run → real uninstall → `gone`. Then condense phase 11 and remind him of `/clear`.
+Phase 11: Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-16): `before obsidian` → install, use, quit → `after` → I run `scripts/report.sh obsidian` → his dry-run → real uninstall → `gone`. Then install (his call, 2026-12-16: after Obsidian; ask the version, 1.3.0 proposed). Then condense phase 11 and remind him of `/clear`. Phase 11 so far is pushed (`b1d0473`).
 
 ## Open issues
 
