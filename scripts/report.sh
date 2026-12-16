@@ -129,9 +129,12 @@ tab=$(printf '\t')
 # counts for that folder. Lines out: "A", tab, the text, tab, the path itself (to measure), for
 # what is probably the app; "L", tab, a text line, for the rest. Names are shown with ~ for the
 # home folder, and with a ? for every control character (no escape codes reach the terminal).
-# The noise rules are prefixes, tuned on Damba's baseline (2026-12-16): change them here.
+# A path with the app's name in it (the label up to its first -, at least 3 letters, case
+# ignored) is always "probably the app", even under a noise rule: macOS keeps some things per app
+# in its own folders. The noise rules are prefixes, tuned on Damba's baseline and the CotEditor
+# test (2026-12-16): change them here.
 fold_paths() {
-    awk -v h="$home" -v s="$sys" -v v="$var" '
+    awk -v h="$home" -v s="$sys" -v v="$var" -v l="$label" '
         function shown(p) {
             if (p == h) p = "~"
             else if (index(p, h "/") == 1) p = "~" substr(p, length(h) + 1)
@@ -139,6 +142,9 @@ fold_paths() {
             return p
         }
         BEGIN {
+            name = tolower(l)
+            sub(/-.*/, "", name)
+            if (length(name) < 3) name = ""
             k = 0
             # macOS itself
             rule[++k] = h "/Library/Metadata/CoreSpotlight/"
@@ -156,6 +162,20 @@ fold_paths() {
             rule[++k] = h "/Library/Preferences/ContextStoreAgent.plist"
             rule[++k] = h "/Library/Containers/com.apple."
             rule[++k] = h "/Library/Group Containers/group.com.apple."
+            rule[++k] = h "/Library/Caches/com.apple."
+            rule[++k] = h "/Library/Caches/GameKit/"
+            rule[++k] = h "/Library/Caches/PassKit/"
+            rule[++k] = h "/Library/HTTPStorages/com.apple."
+            rule[++k] = h "/Library/AppleMediaServices/"
+            rule[++k] = h "/Library/Application Support/CloudDocs/"
+            rule[++k] = h "/Library/Application Support/FileProvider/"
+            rule[++k] = h "/Library/Application Support/com.apple.sharedfilelist/"
+            rule[++k] = h "/Library/Passes/"
+            rule[++k] = h "/Library/Preferences/ByHost/com.apple."
+            rule[++k] = h "/Library/Shortcuts/"
+            rule[++k] = s "/Library/Catacomb/"
+            rule[++k] = s "/Library/Application Support/App Store/"
+            rule[++k] = v "/T/gamed/"
             rule[++k] = s "/Library/Bluetooth/"
             rule[++k] = s "/Library/Preferences/com.apple."
             rule[++k] = v "/T/com.apple."
@@ -171,8 +191,15 @@ fold_paths() {
             rule[++k] = h "/.claude.json"
             rule[++k] = h "/.local/state/claude/"
             rule[++k] = h "/Library/Caches/claude-cli-nodejs/"
+            # What Claude Code builds and tests in this project (swift test leaves ~5 empty
+            # TemporaryDirectory.* folders in T per run; macOS clears them)
+            rule[++k] = h "/tidy/.build/"
+            rule[++k] = v "/T/TemporaryDirectory."
             # macshot, his screenshot app
             rule[++k] = h "/Library/Containers/com.sw33tlie.macshot.offline/"
+            # His shell in the Terminal
+            rule[++k] = h "/.zsh_sessions/"
+            rule[++k] = h "/.zsh_history"
         }
         { path[NR] = $0; listed[$0] = 1 }
         END {
@@ -190,7 +217,8 @@ fold_paths() {
             apps = 0; noisy = 0
             for (i = 1; i <= tops; i++) {
                 top = order[i]; hit = 0
-                for (j = 1; j <= k; j++) if (index(top "/", rule[j]) == 1) { hit = j; break }
+                named = (name != "" && index(tolower(top), name) != 0)
+                if (!named) for (j = 1; j <= k; j++) if (index(top "/", rule[j]) == 1) { hit = j; break }
                 if (hit == 0) { app[++apps] = top; continue }
                 if (noise[hit] == 0) noisy++
                 noise[hit] += count[top]

@@ -88,6 +88,7 @@ private func labWithAnApp() throws -> Fixture {
     _ = try fx.file("home/Library/Preferences/app.zen.plist")
     _ = try fx.file("home/Library/Preferences/evil\u{1b}]0;pwned\u{07}")
     _ = try fx.file("home/Library/Biome/x")
+    _ = try fx.file("home/Library/Biome/app.zen.db")
     _ = try fx.file("home/.claude/projects/y")
     try FileManager.default.removeItem(atPath: home + "/Library/Preferences/goes.plist")
     try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(120)],
@@ -104,12 +105,14 @@ private func labWithAnApp() throws -> Fixture {
     let out = report.output
 
     let new = section(out, "New since before (in after, not in before):")
-    #expect(new.contains("  9 paths in all"))
-    #expect(new.contains("  Probably the app (3):"))
+    #expect(new.contains("  10 paths in all"))
+    #expect(new.contains("  Probably the app (4):"))
     // The new folder shows once, with its size now and how many paths it holds.
     #expect(new.contains { $0.contains(try! Regex(#"^ +\d+K +4 paths  ~/Library/Application Support/Zen/$"#)) })
     #expect(!new.contains { $0.contains("Zen/big.db") || $0.contains("Zen/Profiles") })
     #expect(new.contains { $0.hasSuffix("1 path   ~/Library/Preferences/app.zen.plist") })
+    // The app's name wins over a noise rule: macOS keeps some things per app in its own folders.
+    #expect(new.contains { $0.hasSuffix("1 path   ~/Library/Biome/app.zen.db") })
     // Control characters in a name never reach the terminal.
     #expect(new.contains { $0.hasSuffix("1 path   ~/Library/Preferences/evil?]0;pwned?") })
     #expect(!out.contains("\u{1b}") && !out.contains("\u{07}"))
@@ -215,7 +218,7 @@ private func labWithAnApp() throws -> Fixture {
         "BASH_FUNC_comm%%": "() { echo ran >> \(mark); }",
     ])
     #expect(report.status == 0, "\(report.output)")
-    #expect(report.output.contains("  9 paths in all"))
+    #expect(report.output.contains("  10 paths in all"))
     #expect(!FileManager.default.fileExists(atPath: mark))
 }
 
