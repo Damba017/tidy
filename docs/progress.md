@@ -4,6 +4,10 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-16 (night, latest): phase 11, Chrome (cask, label `google-chrome`). First he cleared the old Google leftovers with `taydic leftovers google` (805 MB updater + its launch agent, missed in his 2026-12-12 uninstall). Dry-run of `uninstall chrome` (mine, release build): everything but Google's updater (`GoogleUpdater.app` inside Chrome: launch agent, `Application Support/Google/GoogleUpdater`, Caches, HTTPStorages). His choices: *helpers inside the app*, asked separately, Chrome stays installed until it's built. Spec written in `docs/goal.md` (not built yet).
+
+2026-12-16 (night, later): phase 11, Obsidian (Electron, .dmg) as the check of step 4: the lab saw 8 things of its own; `uninstall obsidian --dry-run` (release build) offered all 8 ticked (the new `.sfl4` too) and nothing else (not his vault `~/vaultobsidian`, not CloudDocs). His real uninstall: 8 items, 564 MB to the Trash, privacy reset. `gone`: only CloudDocs (left on purpose), his vault and `.dmg`. Details: `docs/history.md`.
+
 2026-12-16 (night): phase 11, step 4 built and committed. `.sfl4` checked read-only: safe (no program keeps it open, macOS never removes one). His choices: dotfiles in `~` too (dot-names) + `~/.config`, `~/.cache`, `~/.local/share`, `~/.local/state`, whole word, unticked, block and question of their own; cask download in the brew flow and `leftovers`; bottles later. Built: recent-documents lists searched like `T`/`C`; `RemovalPlan` holds several doubtful blocks; `Leftovers.dotfileMatches`; `BrewDownload.swift`. 178 tests. Dry-runs (his and mine): `leftovers vivaldi` finds the dotfile and the 235 MB download, `coteditor` and `deezer` their `.sfl4` (fuzzy), `deezer` also `~/.config/deezer-desktop` in a dotfile block of its own; a fixture `Zed.app` finds `~/.config/zed`. Trash untouched.
 
 2026-12-16 (evening, later): phase 11, step 3, Vivaldi (cask): taydic found 13 of 15; missed `~/.local/share/.vivaldi_reporting_data` and Homebrew's 224 MB download (both still there after his real uninstall; `brew uninstall --cask` worked). Report: Homebrew self-update is noise, app-named folders that existed fold to `+N`, Spotlight jobs counted. 163 tests. Committed. His decisions on the gaps: `docs/plan.md`, step 4.
@@ -26,7 +30,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11: Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-16): `before obsidian` → install, use, quit → `after` → I run `scripts/report.sh obsidian` → his dry-run → real uninstall → `gone`. Then install (his call, 2026-12-16: after Obsidian; ask the version, 1.3.0 proposed). Then condense phase 11 and remind him of `/clear`. Phase 11 so far is pushed (`b1d0473`).
+Close phase 11 (his call, 2026-12-16: the helpers fix becomes phase 12 of its own, `docs/plan.md`): commit the docs, install phase 11's fixes (ask the version, 1.3.0 proposed), push if he asks, condense phase 11 to one line, remind him of `/clear`. Then phase 12 in a new session: helpers inside the app (spec: `docs/goal.md`; why, state, build plan, tests, his test: `docs/plan.md`). Chrome stays installed until then.
 
 ## Open issues
 
@@ -34,7 +38,7 @@ Phase 11: Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-1
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
-- Never run for real yet: `launchctl bootout`. Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
+- `launchctl bootout` in the user domain ran for real (found 2026-12-16 in the log): taydic calls it before every plist it moves from `~/Library/LaunchAgents`, and it moved Google's (2026-11-02, 11-28, 12-12); the result isn't logged, so whether a job was loaded is unknown. Never run for real yet: the system domain (with sudo). Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
 
 ## Current state
 
