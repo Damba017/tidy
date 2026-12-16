@@ -81,6 +81,7 @@ private func labWithAnApp() throws -> Fixture {
     _ = try fx.folder("sys/private/var/folders/xx/yyy/C")
     _ = try fx.file("home/Library/Preferences/com.example.old.plist")
     _ = try fx.file("home/Library/Preferences/goes.plist")
+    _ = try fx.file("home/Library/Caches/Zen/old")
     try snap("before", fx)
 
     _ = try fx.file("home/Library/Application Support/Zen/big.db", bytes: 300_000)
@@ -89,6 +90,8 @@ private func labWithAnApp() throws -> Fixture {
     _ = try fx.file("home/Library/Preferences/evil\u{1b}]0;pwned\u{07}")
     _ = try fx.file("home/Library/Biome/x")
     _ = try fx.file("home/Library/Biome/app.zen.db")
+    _ = try fx.file("home/Library/Caches/Zen/new")
+    _ = try fx.file("home/Library/Caches/Zen/sub/new")
     _ = try fx.file("home/.claude/projects/y")
     try FileManager.default.removeItem(atPath: home + "/Library/Preferences/goes.plist")
     try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(120)],
@@ -105,8 +108,12 @@ private func labWithAnApp() throws -> Fixture {
     let out = report.output
 
     let new = section(out, "New since before (in after, not in before):")
-    #expect(new.contains("  10 paths in all"))
-    #expect(new.contains("  Probably the app (4):"))
+    #expect(new.contains("  13 paths in all"))
+    #expect(new.contains("  Probably the app (5):"))
+    // New paths in a folder named after the app that was there before: once, as +N.
+    #expect(new.contains("    (+N: new paths inside a folder named after the app that was there before)"))
+    #expect(new.contains { $0.contains(try! Regex(#"^ +\d+K +\+3 paths  ~/Library/Caches/Zen/$"#)) })
+    #expect(!new.contains { $0.contains("Caches/Zen/new") || $0.contains("Caches/Zen/sub") })
     // The new folder shows once, with its size now and how many paths it holds.
     #expect(new.contains { $0.contains(try! Regex(#"^ +\d+K +4 paths  ~/Library/Application Support/Zen/$"#)) })
     #expect(!new.contains { $0.contains("Zen/big.db") || $0.contains("Zen/Profiles") })
@@ -138,7 +145,8 @@ private func labWithAnApp() throws -> Fixture {
         .contains { $0.contains(try! Regex(#"^ +- +4 paths  ~/Library/Application Support/Zen/$"#)) })
     let still = section(second.output, "Still there after the uninstall (in gone, not in before):")
     #expect(still.contains { $0.hasSuffix("1 path   ~/Library/Preferences/app.zen.plist") })
-    #expect(!still.contains { $0.contains("Zen") && !$0.contains("app.zen.plist") })
+    #expect(!still.contains { $0.contains("Application Support/Zen") })
+    #expect(still.contains { $0.hasSuffix("+3 paths  ~/Library/Caches/Zen/") })
     #expect(section(second.output, "Still in pkgs.txt after the uninstall:").first == "    none")
 }
 
@@ -218,7 +226,7 @@ private func labWithAnApp() throws -> Fixture {
         "BASH_FUNC_comm%%": "() { echo ran >> \(mark); }",
     ])
     #expect(report.status == 0, "\(report.output)")
-    #expect(report.output.contains("  10 paths in all"))
+    #expect(report.output.contains("  13 paths in all"))
     #expect(!FileManager.default.fileExists(atPath: mark))
 }
 

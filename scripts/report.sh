@@ -131,7 +131,8 @@ tab=$(printf '\t')
 # home folder, and with a ? for every control character (no escape codes reach the terminal).
 # A path with the app's name in it (the label up to its first -, at least 3 letters, case
 # ignored) is always "probably the app", even under a noise rule: macOS keeps some things per app
-# in its own folders. The noise rules are prefixes, tuned on Damba's baseline and the CotEditor
+# in its own folders. New paths inside a folder that was there before and is named after the app
+# (a whole word of its name, like Vivaldi or com.vivaldi.Vivaldi) show once, as +N on that folder. The noise rules are prefixes, tuned on Damba's baseline and the CotEditor
 # test (2026-12-16): change them here.
 fold_paths() {
     awk -v h="$home" -v s="$sys" -v v="$var" -v l="$label" '
@@ -140,6 +141,12 @@ fold_paths() {
             else if (index(p, h "/") == 1) p = "~" substr(p, length(h) + 1)
             gsub(/[\001-\037\177]/, "?", p)
             return p
+        }
+        function named_after(p,    base, parts, n, i) {
+            base = tolower(substr(p, match(p, /[^\/]*$/)))
+            n = split(base, parts, /[^a-z0-9]+/)
+            for (i = 1; i <= n; i++) if (parts[i] == name) return 1
+            return 0
         }
         BEGIN {
             name = tolower(l)
@@ -176,6 +183,16 @@ fold_paths() {
             rule[++k] = s "/Library/Catacomb/"
             rule[++k] = s "/Library/Application Support/App Store/"
             rule[++k] = v "/T/gamed/"
+            rule[++k] = h "/Library/PersonalizationPortrait/"
+            rule[++k] = s "/Library/Logs/DiagnosticReports/"
+            # Homebrew updating itself (its own repository: the dot entries in /opt/homebrew; its
+            # API lists and caches)
+            rule[++k] = s "/opt/homebrew/."
+            rule[++k] = s "/opt/homebrew/var/homebrew/locks/"
+            rule[++k] = h "/Library/Caches/Homebrew/api/"
+            rule[++k] = h "/Library/Caches/Homebrew/bootsnap/"
+            rule[++k] = h "/Library/Caches/Homebrew/all_commands_list.txt"
+            rule[++k] = h "/Library/Caches/Homebrew/external_commands_list.txt"
             rule[++k] = s "/Library/Bluetooth/"
             rule[++k] = s "/Library/Preferences/com.apple."
             rule[++k] = v "/T/com.apple."
@@ -223,12 +240,33 @@ fold_paths() {
                 if (noise[hit] == 0) noisy++
                 noise[hit] += count[top]
             }
-            printf "L\t  %d %s in all\n", NR, (NR == 1 ? "path" : "paths")
-            if (apps == 0) printf "L\t  Probably the app: nothing\n"
-            else printf "L\t  Probably the app (%d):\n", apps
+            groups = 0; inside = 0
             for (i = 1; i <= apps; i++) {
-                top = app[i]; c = count[top]
-                printf "A\t%7d %-5s  %s%s\t%s\n", c, (c == 1 ? "path" : "paths"), shown(top), (c == 1 ? "" : "/"), top
+                top = app[i]; key = top; up = top
+                while (name != "") {
+                    cut = match(up, /\/[^\/]*$/)
+                    if (cut <= 1) break
+                    up = substr(up, 1, cut - 1)
+                    if (up == h) break
+                    if (index(h, up "/") == 1) break
+                    if (up == v) break
+                    if (index(v, up "/") == 1) break
+                    if (named_after(up)) key = up
+                }
+                if (!(key in total)) group[++groups] = key
+                total[key] += count[top]
+                if (key != top) { before_app[key] = 1; inside++ }
+            }
+            printf "L\t  %d %s in all\n", NR, (NR == 1 ? "path" : "paths")
+            if (groups == 0) printf "L\t  Probably the app: nothing\n"
+            else printf "L\t  Probably the app (%d):\n", groups
+            if (inside != 0) printf "L\t    (+N: new paths inside a folder named after the app that was there before)\n"
+            for (i = 1; i <= groups; i++) {
+                key = group[i]; c = total[key]
+                if (key in before_app)
+                    printf "A\t%+7d %-5s  %s/\t%s\n", c, (c == 1 ? "path" : "paths"), shown(key), key
+                else
+                    printf "A\t%7d %-5s  %s%s\t%s\n", c, (c == 1 ? "path" : "paths"), shown(key), (c == 1 ? "" : "/"), key
             }
             if (noisy == 0) printf "L\t  Probably noise: nothing\n"
             else printf "L\t  Probably noise (%d rules; counted, never hidden):\n", noisy
@@ -277,9 +315,17 @@ human() {
 }
 
 # Prints lines of a list (launchd labels, receipts, system extension lines), each with a ? for
-# every control character, or "none".
+# every control character, or "none". Spotlight's workers (com.apple.mdworker.shared.*, they come
+# and go all the time) are counted on one line.
 listed() {
-    awk '{ gsub(/[\001-\037\177]/, "?"); print "    " $0; n++ } END { if (n == 0) print "    none" }'
+    awk '
+        index($0, "com.apple.mdworker.shared.") == 1 { workers++; next }
+        { gsub(/[\001-\037\177]/, "?"); print "    " $0; n++ }
+        END {
+            if (workers != 0) printf "    %d com.apple.mdworker.shared.* (Spotlight workers: noise)\n", workers
+            if (n + workers == 0) print "    none"
+        }
+    '
 }
 
 # --- The report ---------------------------------------------------------------------------
