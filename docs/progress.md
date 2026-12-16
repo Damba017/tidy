@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-16 (evening, later): phase 11, step 3, Vivaldi (cask): taydic found 13 of 15; missed `~/.local/share/.vivaldi_reporting_data` and Homebrew's 224 MB download (both still there after his real uninstall; `brew uninstall --cask` worked). Report: Homebrew self-update is noise, app-named folders that existed fold to `+N`, Spotlight jobs counted. 163 tests. Committed. Next: his decisions on the gaps (step 4).
+2026-12-16 (evening, later): phase 11, step 3, Vivaldi (cask): taydic found 13 of 15; missed `~/.local/share/.vivaldi_reporting_data` and Homebrew's 224 MB download (both still there after his real uninstall; `brew uninstall --cask` worked). Report: Homebrew self-update is noise, app-named folders that existed fold to `+N`, Spotlight jobs counted. 163 tests. Committed. His decisions on the gaps: `docs/plan.md`, step 4.
 
 2026-12-16 (evening): phase 11, step 3, first app: CotEditor (App Store). taydic found 4 of its 8 things and nothing else; still there after his real uninstall: its recent-documents `.sfl4`, its iCloud registration (CloudDocs) and its Biome folder (details: `docs/history.md`). Report tuned: the app's name beats noise rules; App Store, shell and `swift test` noise. 163 tests. Committed. Gaps decided after Vivaldi (his call).
 
@@ -24,7 +24,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11, step 3, one app per session: CotEditor and Vivaldi done (Obsidian: his call whether still needed); now step 4, his call per gap (`docs/history.md`, phase 11) (`docs/plan.md`, step 3). Keep the Mac on until a test is read: a restart empties `/tmp/tidy-lab`.
+Phase 11, step 4: build the fixes he chose (`docs/plan.md`, step 4): first the read-only check of the recent-documents `.sfl4`, then settle the exact dotfile folders with him, then code → tests → his dry-runs (the Vivaldi download is still in Homebrew's cache for that) → commit. Obsidian: his call whether still needed.
 
 ## Open issues
 
