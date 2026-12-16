@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-16 (later): phase 11, step 2 built: `scripts/report.sh <label>` (his choices: a separate script that writes nothing, output to the terminal only; Claude may run it for real; Claude, Claude Code and macshot count as noise). Folds new paths per new folder with count and `du` size, app vs noise (prefixes tuned on the baseline), went, changed, launchd/pkgs/sysext, and "still there" once `gone` exists. `ReportScriptTests`: fixture runs, writes nothing, text rules with a test of the test (56 lines). 163 tests. On his baseline, run by me and by him: "Probably the app: nothing" everywhere. Committed.
+
 2026-12-16: Damba's baseline (`before`/`after baseline`, 5 min apart): 14 s and 25 s, 669k paths, 80 MB a snapshot, the same 25 unreadable Apple folders both times (none in his home: Full Disk Access works). In 5 min: 91 new, 23 gone, 163 changed paths: macOS (CoreSpotlight, Biome, IdentityServices, `com.apple.*` prefs) and the apps he used (Claude desktop, Claude Code, macshot). No new launchd labels, pkgs or system extensions. Apps for step 3 picked: Amphetamine, Obsidian, Vivaldi (cask). Step 1 committed.
 
 2026-12-12 (later): phase 11, step 1 built (Opus 5.5): `scripts/snap.sh before|after|gone <label>` (bash, read-only, no `rm` even as text, no Homebrew) + `SnapScriptTests` (allowlist text rules with a test of the test, fixture runs). Reviewed via Claude chat and by an independent agent (~157k tokens, 15 min: only for things like this); everything found is fixed. 155 tests. Why and details: `docs/history.md`.
@@ -18,7 +20,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11, step 2: `scripts/snap.sh report <label>` (new paths folded per folder, noise shown apart, tuned on `/tmp/tidy-lab/baseline`; gone after a restart). Then step 3, one app per session: Amphetamine, Obsidian, Vivaldi (`docs/plan.md`, step 3).
+Phase 11, step 3, one app per session: Amphetamine first, then Obsidian, then Vivaldi (`docs/plan.md`, step 3). Keep the Mac on until a test is read: a restart empties `/tmp/tidy-lab`.
 
 ## Open issues
 
