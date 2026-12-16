@@ -122,3 +122,62 @@ func wholeWordMatching(entry: String, names: [String], matches: Bool) {
 
     #expect(found == [Leftover(path: exact, match: .name), Leftover(path: other, match: .dotfile)])
 }
+
+// Chrome (2026-12-16): three uninstalls left Google's updater behind, which Chrome carries inside itself.
+// The bundles and names are Chrome 159.0.8154.108's, the paths those of the lab run.
+
+private func chrome(_ fx: Fixture) throws -> App {
+    let path = try makeApp(fx, "apps/Google Chrome.app", bundleID: "com.google.Chrome", name: "Chrome", executable: "Google Chrome")
+    let framework = "apps/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework"
+    let helpers = framework + "/Versions/159.0.8154.108/Helpers"
+    try makeApp(fx, helpers + "/Google Chrome Helper.app", bundleID: "com.google.Chrome.helper", name: "Chrome Helper",
+                executable: "Google Chrome Helper")
+    try makeApp(fx, helpers + "/GoogleUpdater.app", bundleID: "com.google.GoogleUpdater", name: "GoogleUpdater",
+                executable: "GoogleUpdater")
+    let keystone = helpers + "/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle"
+    try makeApp(fx, keystone, bundleID: "com.google.Keystone", name: "GoogleSoftwareUpdate", executable: "GoogleSoftwareUpdate")
+    // 13 folders deep: past the limit. Its files match Keystone's bundle ID anyway (com.google.Keystone.Agent.plist).
+    try makeApp(fx, keystone + "/Contents/Resources/GoogleSoftwareUpdateAgent.app", bundleID: "com.google.Keystone.Agent",
+                name: "GoogleSoftwareUpdateAgent", executable: "GoogleSoftwareUpdateAgent")
+    let fm = FileManager.default
+    try fm.createSymbolicLink(atPath: fx.root + "/" + framework + "/Versions/Current", withDestinationPath: "159.0.8154.108")
+    try fm.createSymbolicLink(atPath: fx.root + "/" + framework + "/Helpers", withDestinationPath: "Versions/Current/Helpers")
+    return try #require(AppFinder.load(path))
+}
+
+@Test func chromesUpdaterIsFoundThroughTheHelpersInsideIt() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let app = try chrome(fx)
+    let library = "home/Library/"
+    let agent = try fx.file(library + "LaunchAgents/com.google.GoogleUpdater.wake.plist")
+    let updater = try fx.folder(library + "Application Support/Google/GoogleUpdater")
+    try fx.file(library + "Application Support/Google/GoogleUpdater/crx_cache/update.crx")
+    let cache = try fx.folder(library + "Caches/com.google.GoogleUpdater")
+    let http = try fx.folder(library + "HTTPStorages/com.google.GoogleUpdater")
+    let keystone = try fx.folder(library + "Google/GoogleSoftwareUpdate")
+    try fx.folder(library + "Google/GoogleSoftwareUpdate/Actives/com.google.Chrome")
+    let keystonePrefs = try fx.file(library + "Preferences/com.google.Keystone.Agent.plist")
+    try fx.folder(library + "Application Support/Google/RLZ")     // stays: not named after a helper
+    try fx.folder(library + "Application Support/Google/Chrome")  // Chrome's profile, not a helper's
+    try fx.folder(library + "Caches/Google/Chrome")
+    try fx.file(library + "Preferences/com.google.Chrome.plist")  // the app's own search finds that one
+
+    let helpers = Helpers.inside(app)
+    let found = Helpers.files(helpers, of: app, home: fx.home, temp: [], others: [], processes: [])
+
+    #expect(helpers.map(\.bundleID) == ["com.google.GoogleUpdater", "com.google.Keystone"])
+    #expect(helpers.map(\.name) == ["GoogleUpdater", "GoogleSoftwareUpdate"])
+    #expect(Set(found.leftovers.map(\.path)) == [agent, updater, cache, http, keystone, keystonePrefs])
+    #expect(found.notes[updater] == "GoogleUpdater" && found.notes[agent] == "GoogleUpdater")
+    #expect(found.notes[keystone] == "GoogleSoftwareUpdate" && found.notes[keystonePrefs] == "GoogleSoftwareUpdate")
+    #expect(found.kept.isEmpty)
+
+    // With Google Drive installed, the updater may serve that one too.
+    let drive = App(path: "/Applications/Google Drive.app", bundleID: "com.google.drivefs", bundleName: nil, displayName: nil,
+                    executable: nil, source: .manual)
+    let kept = Helpers.files(helpers, of: app, home: fx.home, temp: [], others: [drive], processes: [])
+    #expect(kept.leftovers.isEmpty)
+    #expect(kept.kept == ["Kept the files of GoogleUpdater and GoogleSoftwareUpdate (inside Google Chrome): Google Drive, "
+        + "by the same maker, may use them too."])
+}

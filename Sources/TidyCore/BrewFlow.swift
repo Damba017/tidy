@@ -43,6 +43,8 @@ public enum BrewFlow {
             }
         }
 
+        // The helpers inside the cask's app (its updater, say): read now, while brew certainly hasn't removed it.
+        let helpers = candidate.app.map(Helpers.inside) ?? []
         var arguments = Brew.uninstallArguments(package, zap: false)
         // Without --zap, what the cask's zap list names is offered below, for the Trash. Read before the
         // uninstall, while brew certainly still has the cask. Nil: brew's answer couldn't be read.
@@ -103,7 +105,13 @@ public enum BrewFlow {
         let fromZap = ZapList.leftovers(zapList ?? [], bundleID: candidate.app?.bundleID, names: candidate.names,
                                         app: candidate.app?.path, home: home, others: others)
             .filter { !found.contains($0.path) }
-        var leftovers = Leftovers.merge(own + fromZap)
+        // What the files of the app's helpers add, after the rest: what's found already keeps its label.
+        let helperFiles = candidate.app.map {
+            Helpers.files(helpers, of: $0, home: home, temp: temp, others: others, processes: processes)
+        } ?? Helpers.Files()
+        helperFiles.kept.forEach(say)
+        let all = helperFiles.added(to: Leftovers.merge(own + fromZap))
+        var leftovers = all.leftovers
         // A program of that name still running (a formula's server, say) uses its temp files: they stay.
         let inTemp = leftovers.filter { leftover in temp.contains { leftover.path.hasPrefix($0 + "/") } }
         if let running = processes.first(where: { ($0 as NSString).lastPathComponent.lowercased() == package.name.lowercased() }),
@@ -121,7 +129,8 @@ public enum BrewFlow {
             let dotfiles = leftovers.filter { $0.match == .dotfile }.map(\.path)
             let notes = Dictionary(fromZap.map { ($0.path, "from the cask's zap list") }, uniquingKeysWith: { first, _ in first })
             remove(RemovalPlan(paths: leftovers.map(\.path),
-                               doubtful: [unsure.isEmpty ? .fuzzy(fuzzy) : .uncertain(fuzzy: fuzzy, zap: unsure), .dotfiles(dotfiles)],
+                               doubtful: [unsure.isEmpty ? .fuzzy(fuzzy) : .uncertain(fuzzy: fuzzy, zap: unsure), .dotfiles(dotfiles),
+                                          .helpers(all.notes)],
                                notes: notes, home: home))
         }
         if package.kind == .cask {

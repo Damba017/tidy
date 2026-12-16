@@ -14,7 +14,7 @@ public struct RemovalPlan: Sendable {
         public let path: String
         public let size: Int64
         public let status: Status
-        /// Only a guess (a fuzzy match, a dotfile, an orphan): which of the plan's doubtful blocks it's in.
+        /// Only a guess (a fuzzy match, a dotfile, a helper's file, an orphan): which of the plan's doubtful blocks it's in.
         /// Each block is shown and asked about separately.
         public internal(set) var doubt: Int?
         public var isDoubtful: Bool { doubt != nil }
@@ -49,6 +49,14 @@ public struct RemovalPlan: Sendable {
         public static func dotfiles(_ paths: [String]) -> Doubtful {
             Doubtful(paths: paths, one: "dotfile", many: "dotfiles",
                      why: "outside ~/Library, named after the app; another program may use them too", notes: [:])
+        }
+
+        /// Files named after a program inside the app, like its updater (see `Helpers`); `notes` holds each one's
+        /// helper. Another app of the same maker may use them too.
+        public static func helpers(_ notes: [String: String]) -> Doubtful {
+            Doubtful(paths: Array(notes.keys), one: "file of the app's helpers", many: "files of the app's helpers",
+                     why: "named after a program inside the app, like its updater; another app of the same maker may use it too",
+                     notes: notes)
         }
 
         /// Library items no installed app claims; `notes` holds each one's confidence.

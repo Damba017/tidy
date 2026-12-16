@@ -28,6 +28,8 @@ final class FakeBrew {
     /// Every query and run, in order: "query info --cask …", "run uninstall --cask …".
     var calls: [String] = []
     var status: Int32 = 0
+    /// What brew's uninstall does to the fixture, e.g. remove the cask's app.
+    var onRun: () -> Void = {}
 
     func query(_ arguments: [String]) -> String {
         calls.append("query " + arguments.joined(separator: " "))
@@ -37,6 +39,7 @@ final class FakeBrew {
     func run(_ arguments: [String]) -> Int32 {
         runs.append(arguments)
         calls.append("run " + arguments.joined(separator: " "))
+        onRun()
         return status
     }
 }
@@ -657,4 +660,62 @@ private func download(_ token: String, file: String, in fx: Fixture, bytes: Int 
     #expect(t.questions.last?.hasPrefix("Move the 1 dotfile (") == true)
     #expect(!Paths.exists(prefs))
     #expect(Paths.exists(reporting))
+}
+
+/// A cask whose app, TidyTest.app (com.example.tidytest), carries a helper: ExampleUpdater.app (com.example.ExampleUpdater).
+private func caskWithHelper(_ fx: Fixture) throws -> Candidate {
+    let path = try makeApp(fx, "apps/TidyTest.app", bundleID: "com.example.tidytest")
+    try makeApp(fx, "apps/TidyTest.app/Contents/Helpers/ExampleUpdater.app", bundleID: "com.example.ExampleUpdater")
+    return Candidate(package: BrewPackage(name: "tidytestcask", kind: .cask, apps: ["TidyTest.app"]), app: try #require(AppFinder.load(path)))
+}
+
+@Test func aCasksHelpersAreReadBeforeBrewRemovesTheApp() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cask = try caskWithHelper(fx)
+    let app = try #require(cask.app).path
+    let agent = try fx.file("home/Library/LaunchAgents/com.example.ExampleUpdater.plist")
+    let support = try fx.folder("home/Library/Application Support/Example/ExampleUpdater")
+    let zapped = try fx.folder("home/Library/Example/ExampleUpdater")  // in the zap list too: keeps that label
+    try fx.folder("home/Library/Caches/com.example.tidytest")
+    let brew = FakeBrew()
+    brew.answers["info --cask --json=v2 tidytestcask"] = zapJSON(#"{"trash": ["~/Library/Example/ExampleUpdater"]}"#)
+    brew.onRun = { try? FileManager.default.removeItem(atPath: app) }  // brew takes the app (and its helpers) away
+    let t = Transcript()
+    t.answers = [true, false, true]  // uninstall: yes, --zap: no, the sure items: yes; the uncertain ones and helpers: none
+
+    #expect(flow(cask, in: fx, t, brew))
+
+    #expect(!Paths.exists(app))
+    #expect(t.lines.contains { $0.hasPrefix("Files of the app's helpers, asked separately (") && $0.contains("): 2 items, ") })
+    #expect(t.lines.contains { $0.hasSuffix("  com.example.ExampleUpdater.plist  (stops its launchd job first)  (ExampleUpdater)") })
+    #expect(t.lines.contains { $0.hasSuffix("  ExampleUpdater  (ExampleUpdater)") })
+    #expect(t.lines.contains { $0.hasSuffix("  ExampleUpdater  (from the cask's zap list)") })
+    #expect(t.questions.count == 5)
+    #expect(t.questions[4].hasPrefix("Move the 2 files of the app's helpers ("))
+    #expect(fx.trashed() == ["com.example.tidytest"])
+    #expect(t.launchctlCalls.isEmpty)
+    #expect(Paths.exists(agent) && Paths.exists(support) && Paths.exists(zapped))
+}
+
+@Test func aDryRunShowsTheHelpersBlockAndAnotherAppOfTheMakerKeepsIt() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cask = try caskWithHelper(fx)
+    try fx.folder("home/Library/Application Support/Example/ExampleUpdater")
+    let brew = FakeBrew()
+    let t = Transcript()
+
+    #expect(flow(cask, in: fx, t, brew, dryRun: true))
+
+    #expect(brew.runs.isEmpty && t.questions.isEmpty)
+    #expect(t.lines.contains { $0.hasPrefix("Files of the app's helpers, asked separately (") })
+    #expect(t.lines.contains { $0.hasSuffix("  ExampleUpdater  (ExampleUpdater)") })
+
+    let drive = App(path: "/Applications/Example Drive.app", bundleID: "com.example.drive", bundleName: nil, displayName: nil,
+                    executable: nil, source: .manual)
+    let kept = Transcript()
+    #expect(flow(cask, in: fx, kept, FakeBrew(), dryRun: true, others: [drive]))
+    #expect(kept.lines.contains("Kept the files of ExampleUpdater (inside TidyTest): Example Drive, by the same maker, may use them too."))
+    #expect(!kept.lines.contains { $0.hasPrefix("Files of the app's helpers") })
 }

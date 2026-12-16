@@ -4,6 +4,10 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-16 (phase 12, built and committed): `Helpers.swift`: the programs inside an app by the same maker (Chrome → GoogleUpdater, GoogleSoftwareUpdate), their files by bundle ID, exact name and the entry in the maker's folder; label `helper`, unticked, own block after the dotfiles; in `uninstall` and the brew flow (read before `brew uninstall`). "Kept" line only when there were files (his choice: Claude iOS Sim has none). 194 tests. Claude's `uninstall chrome --dry-run`: the 4 updater items in the helpers block, Keystone's 2 stay in the zap block, nothing else new; a fake app `com.google.TidyFake` in `/tmp/tidy-test` showed the Kept line (Chrome as same maker). Trash untouched. Damba's dry-runs: `chrome` as expected, `utm` (3 QEMUHelper items, unticked; their own block in the plan), `claude` (nothing new; asks Claude or Claude Code URL Handler, as he wants).
+
+Danger check: another app's files? Same maker only, nothing at all when another app of that maker is installed or running; bundle ID and exact names only (no fuzzy, no generic names), the other-app rule, never Apple, only the helper's entry in a real (not linked) maker's folder, denylist in `merge`, the plan and before each move; all unticked and asked separately. `bootout`: only for an approved plist directly in a LaunchAgents folder, named after the helper's bundle ID (or a prefix of it). Walk: 12 deep, no symlinks, Apple's apps not walked (Chrome 347 folders, the dry-run 1.4 s with brew). `leftovers` and `junk` don't use it.
+
 2026-12-16 (night, last): phase 11 closed. Docs committed (`ed75fbd`: Obsidian and Chrome results, the helpers spec in `docs/goal.md`, phase 12 in `docs/plan.md`, Cleanup is now phase 13). Installed as **1.3.0** (his choice; phase 11's fixes), 178 tests, checked with `cmp` and `--version`, pushed.
 
 2026-11-02 (night): his Zen uninstall missed `~/Library/Caches/Mozilla/updates/Applications/Zen` (four levels deep; the cask's zap list has it). Now, when the answer to `--zap` is No (and in `--dry-run`), the brew flow reads the cask's zap list (`ZapList.swift`) and offers what exists: sure only in a Library folder and named after the app, the rest asked separately with the fuzzy ones; no `rmdir` (his choice). 146 tests. Damba tested the dry-runs: `zen` (the Mozilla folder, noted), `vscodium` (`com.vscodium.sfl4` ticked, `~/.vscode-oss` 327 MB asked separately). Committed (`f0534fa`), installed as **1.2.0** (his choice), checked with `cmp` and `--version`, pushed. His real `uninstall zen` with it worked: 5 moved, the Mozilla folder too. Small gap: without Full Disk Access, zap paths in protected folders are silently not found.
@@ -14,7 +18,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 12 in a new session (after `/clear`): helpers inside the app. Read the spec in `docs/goal.md` (`uninstall`, "Helpers inside the app") and phase 12 in `docs/plan.md` (why, state, what's there, build plan, tests, his test). Chrome stays installed until then; `/tmp/tidy-lab/google-chrome` holds `before` and `after` (gone after a restart).
+Fix first (his choice): `uninstall` of Claude Code URL Handler offers Claude.app's own files (`com.anthropic.claudefordesktop…`) as fuzzy, because another app only claims with a longer bundle ID. Plan: that length rule only for this app's bundle ID and prefix matches; a fuzzy (or zap-only) entry is claimed by any other app's ID. Only ever offers less. Own commit after his dry-run. Then phase 12's rest (`docs/plan.md`, "His test, then the real thing", step 5 on): his real Chrome uninstall + `snap.sh gone google-chrome`, report, install. `/tmp/tidy-lab/google-chrome` holds `before` and `after` (gone after a restart).
 
 ## Open issues
 

@@ -18,7 +18,7 @@ public enum Remover {
     /// Prints the full `plan` with `say` (what, from where, how big), then asks:
     /// - `ask` (y/N) once for the sure items that can go to the Trash;
     /// - `choose` (all / one by one / none) for the doubtful items, once per block (fuzzy matches, then
-    ///   dotfiles); after an N on one of them, `choose` comes back for the ones that are left;
+    ///   dotfiles, then the files of the app's helpers); after an N on one of them, `choose` comes back for the ones that are left;
     /// - `ask` (y/N) once for everything that needs sudo.
     /// Right after the yes that moves an app with a privacy reset in the plan: `ask` (y/N) for that reset,
     /// which then runs right before the app goes (tccutil can't find the app once it's gone).

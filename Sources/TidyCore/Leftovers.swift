@@ -5,7 +5,8 @@ public struct Leftover: Sendable, Equatable {
     public enum Match: Int, Sendable, Comparable {
         /// `zap`: only the cask's zap list names it, and it isn't plainly the app's (see `ZapList`).
         /// `dotfile`: in the home folder's dot folders with the app's name as a whole word (see `dotfileMatches`).
-        case bundleID, pkgReceipt, bundleIDPrefix, name, fuzzy, zap, dotfile
+        /// `helper`: named after a program inside the app (see `Helpers`); last, so the app's own matches win.
+        case bundleID, pkgReceipt, bundleIDPrefix, name, fuzzy, zap, dotfile, helper
 
         public var label: String {
             switch self {
@@ -16,6 +17,7 @@ public struct Leftover: Sendable, Equatable {
             case .fuzzy: "fuzzy"
             case .zap: "zap list"
             case .dotfile: "dotfile"
+            case .helper: "helper"
             }
         }
 
@@ -25,8 +27,9 @@ public struct Leftover: Sendable, Equatable {
     public let path: String
     public let match: Match
 
-    /// Fuzzy matches (the name only appears somewhere in it), doubtful zap-list items and dotfiles start unchecked.
-    public var checkedByDefault: Bool { ![.fuzzy, .zap, .dotfile].contains(match) }
+    /// Fuzzy matches (the name only appears somewhere in it), doubtful zap-list items, dotfiles and the files of
+    /// the app's helpers start unchecked.
+    public var checkedByDefault: Bool { ![.fuzzy, .zap, .dotfile, .helper].contains(match) }
 }
 
 /// Finds what an app left behind in the Library folders and in its .pkg receipts.
@@ -63,12 +66,17 @@ public enum Leftovers {
         return user.map { home + "/Library/" + $0 } + system.map { "/Library/" + $0 }
     }
 
-    /// Everything that belongs to `app`, strongest match first. Reads only.
-    public static func find(for app: App) -> [Leftover] {
+    /// Everything that belongs to `app`, strongest match first, with the files of its helpers added (see
+    /// `Helpers`): `notes` names each one's helper, `kept` says what of theirs stayed and why. Reads only.
+    public static func find(for app: App) -> (leftovers: [Leftover], notes: [String: String], kept: [String]) {
         let others = otherApps(than: app)
-        return merge(find(bundleID: app.bundleID, names: app.names, home: Paths.home, temp: Paths.userTempFolders, others: others)
+        let own = merge(find(bundleID: app.bundleID, names: app.names, home: Paths.home, temp: Paths.userTempFolders, others: others)
             + pkgLeftovers(for: app, others: others)
             + dotfileMatches(names: app.names, home: Paths.home, toolFolders: macOSToolFolders, others: others))
+        let helpers = Helpers.files(Helpers.inside(app), of: app, home: Paths.home, temp: Paths.userTempFolders,
+                                    others: others, processes: RunningApps.processPaths())
+        let all = helpers.added(to: own)
+        return (all.leftovers, all.notes, helpers.kept)
     }
 
     /// The Library and temp leftovers for something with this bundle ID (if any) and these names.

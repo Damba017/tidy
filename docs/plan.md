@@ -61,7 +61,7 @@ Planned 2026-12-12, Damba's idea. Every improvement so far came after a real run
 
 Not in the first version: keychain items (`security dump-keychain`) and login items (`sfltool dumpbtm`). First find out with Damba whether they open a dialog or need root; never sudo from the agent. Live per-process tracing (`fs_usage`, `eslogger`) needs root: only if the noise is too much, and only run by Damba himself.
 
-## Phase 12 — Helpers inside the app (not started)
+## Phase 12 — Helpers inside the app (in progress)
 
 Planned 2026-12-16, Damba's call, after Chrome in the test lab (phase 11). **The spec is in `docs/goal.md`, under `taydic uninstall`, "Helpers inside the app": read it first.** This section is the why, where things stand, what's there already, and the build plan.
 
@@ -121,7 +121,7 @@ Could it offer another app's files? (same maker only, the other-app rule, exact 
 
 1. Claude: `swift test`, `swift build -c release`, then the dry-run without a terminal (no container involved): `.build/release/taydic uninstall chrome --dry-run < /dev/null`.
 2. Damba: `~/tidy/.build/release/taydic uninstall chrome --dry-run`. Expected: a block "Files of the app's helpers" with the launch agent, `Application Support/Google/GoogleUpdater`, `Caches/com.google.GoogleUpdater`, `HTTPStorages/com.google.GoogleUpdater` (`~/Library/Google/GoogleSoftwareUpdate` and the Keystone plist stay in the zap list's block); nothing else new.
-3. Damba, as checks of the rules on other real apps: `~/tidy/.build/release/taydic uninstall utm --dry-run` (UTM's XPC helpers; measuring their containers can make macOS ask the Claude app, so he runs it) and `~/tidy/.build/release/taydic uninstall claude --dry-run` (expected: the "Kept" line, because Claude Code URL Handler is by the same maker).
+3. Damba, as checks of the rules on other real apps: `~/tidy/.build/release/taydic uninstall utm --dry-run` (UTM's XPC helpers; measuring their containers can make macOS ask the Claude app, so he runs it) and `~/tidy/.build/release/taydic uninstall claude --dry-run` (expected: nothing new. Its helper Claude iOS Sim has no files, and the "Kept" line only comes when there were files to keep: Damba's choice, 2026-12-16).
 4. Commit, after his OK.
 5. Damba: the real `~/tidy/.build/release/taydic uninstall chrome` (`--zap` No; `y` to the sure items, then his own call per block), `~/tidy/scripts/snap.sh gone google-chrome`, Claude runs `scripts/report.sh google-chrome`; he looks in System Settings › General › Login Items & Extensions whether GoogleUpdater is gone.
 6. Install (bump `Version.swift`, ask the version), push when he asks, condense this phase, remind him of `/clear`.

@@ -108,6 +108,7 @@ private func uninstallApps(_ apps: [App], dryRun: Bool, interactive: Bool, note:
     let list = ReviewList(groups: found.map(\.group))
     let privacyProtected = found.flatMap(\.privacyProtected)
     let sipProtected = found.flatMap(\.sipProtected)
+    let helperNotes = found.reduce(into: [String: String]()) { all, one in all.merge(one.helperNotes) { first, _ in first } }
     let selected: [String]
     if interactive {
         Terminal.start()
@@ -123,6 +124,12 @@ private func uninstallApps(_ apps: [App], dryRun: Bool, interactive: Bool, note:
         if let note { print(note) }
         selected = list.selectedPaths
     }
+    // What of the helpers' files stayed, and why (another app of the same maker, a program running from it).
+    let kept = found.flatMap(\.kept)
+    if !kept.isEmpty {
+        show("")
+        kept.forEach(show)
+    }
     showSIPNote(sipProtected)
     showPrivacyNotes(protected: privacyProtected, notSearched: Leftovers.unreadable(Leftovers.locations()))
     guard !selected.isEmpty else {
@@ -130,23 +137,32 @@ private func uninstallApps(_ apps: [App], dryRun: Bool, interactive: Bool, note:
         return true
     }
 
-    // Ticked fuzzy matches get their own block and question in the plan, ticked dotfiles too, and so does
-    // resetting the privacy permissions of each app that goes (only when it does; the plan drops the others).
+    // Ticked fuzzy matches get their own block and question in the plan, ticked dotfiles and helpers' files
+    // too, and so does resetting the privacy permissions of each app that goes (only when it does; the plan
+    // drops the others).
     func labelled(_ match: Leftover.Match) -> [String] {
         list.groups.flatMap { $0.items.filter { $0.label == match.label }.map(\.path) }
     }
+    let helpers = Set(labelled(.helper))
+    let notes = Dictionary(helperNotes.map { (Paths.normalize($0.key), $0.value) }) { first, _ in first }
+        .filter { helpers.contains($0.key) }
     let resets = apps.compactMap { Tccutil.reset(for: $0, others: Leftovers.otherApps(than: $0)) }
     show("")
-    let result = Remover.run(RemovalPlan(paths: selected, doubtful: [.fuzzy(labelled(.fuzzy)), .dotfiles(labelled(.dotfile))],
+    let result = Remover.run(RemovalPlan(paths: selected,
+                                         doubtful: [.fuzzy(labelled(.fuzzy)), .dotfiles(labelled(.dotfile)), .helpers(notes)],
                                          privacy: resets), dryRun: dryRun,
                              say: show, ask: ask, choose: choose)
     return result.failed == 0
 }
 
-/// The app bundle plus everything it left behind, as one group of the review list.
-private func group(for app: App) -> (group: ReviewList.Group, privacyProtected: [String], sipProtected: [String]) {
-    reviewGroup(title: app.name, detail: "\(app.source.rawValue) · \(Paths.display(app.path))",
-                entries: [(app.path, "app", true)] + Leftovers.find(for: app).map { ($0.path, $0.match.label, $0.checkedByDefault) })
+/// The app bundle plus everything it left behind, as one group of the review list, with the helper of each of
+/// its helpers' files and what of those stayed (see `Helpers`).
+private func group(for app: App)
+    -> (group: ReviewList.Group, privacyProtected: [String], sipProtected: [String], helperNotes: [String: String], kept: [String]) {
+    let found = Leftovers.find(for: app)
+    let group = reviewGroup(title: app.name, detail: "\(app.source.rawValue) · \(Paths.display(app.path))",
+                            entries: [(app.path, "app", true)] + found.leftovers.map { ($0.path, $0.match.label, $0.checkedByDefault) })
+    return (group.group, group.privacyProtected, group.sipProtected, found.notes, found.kept)
 }
 
 /// One group of the review list from these paths (shared by uninstall and leftovers).
