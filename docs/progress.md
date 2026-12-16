@@ -4,11 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-16 (fix after phase 12, committed): `othersClaim`: another app's shorter bundle ID now claims what only looks like this app's (name, fuzzy, a zap-list item not named after it, a helper's file); the longer-ID rule stays for this app's own bundle ID and prefix matches (Canary, AppBeta tests unchanged). Same rule in `find`, `ZapList` and `Helpers`. 195 tests. Claude's dry-runs: URL Handler now only itself + `claude-cli-nodejs` and `claude-hostloop-plugins` (fuzzy, no bundle ID); Chrome unchanged; Damba checked both in his Terminal. Danger check: it only adds a reason to leave something out, so taydic can only offer less, never another app's file.
-
-2026-12-16 (phase 12, built and committed): `Helpers.swift`: the programs inside an app by the same maker (Chrome → GoogleUpdater, GoogleSoftwareUpdate), their files by bundle ID, exact name and the entry in the maker's folder; label `helper`, unticked, own block after the dotfiles; in `uninstall` and the brew flow (read before `brew uninstall`). "Kept" line only when there were files (his choice: Claude iOS Sim has none). 194 tests. Claude's `uninstall chrome --dry-run`: the 4 updater items in the helpers block, Keystone's 2 stay in the zap block, nothing else new; a fake app `com.google.TidyFake` in `/tmp/tidy-test` showed the Kept line (Chrome as same maker). Trash untouched. Damba's dry-runs: `chrome` as expected, `utm` (3 QEMUHelper items, unticked; their own block in the plan), `claude` (nothing new; asks Claude or Claude Code URL Handler, as he wants).
-
-Danger check: another app's files? Same maker only, nothing at all when another app of that maker is installed or running; bundle ID and exact names only (no fuzzy, no generic names), the other-app rule, never Apple, only the helper's entry in a real (not linked) maker's folder, denylist in `merge`, the plan and before each move; all unticked and asked separately. `bootout`: only for an approved plist directly in a LaunchAgents folder, named after the helper's bundle ID (or a prefix of it). Walk: 12 deep, no symlinks, Apple's apps not walked (Chrome 347 folders, the dry-run 1.4 s with brew). `leftovers` and `junk` don't use it.
+2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`. Not pushed yet. Details: `docs/history.md`.
 
 2026-12-16 (night, last): phase 11 closed. Docs committed (`ed75fbd`: Obsidian and Chrome results, the helpers spec in `docs/goal.md`, phase 12 in `docs/plan.md`, Cleanup is now phase 13). Installed as **1.3.0** (his choice; phase 11's fixes), 178 tests, checked with `cmp` and `--version`, pushed.
 
@@ -20,7 +16,7 @@ Danger check: another app's files? Same maker only, nothing at all when another 
 
 ## Next step
 
-Phase 12's rest (`docs/plan.md`, "His test, then the real thing", step 5 on): his real `~/tidy/.build/release/taydic uninstall chrome` (`--zap` No), `~/tidy/scripts/snap.sh gone google-chrome`, Claude runs `scripts/report.sh google-chrome`, he checks Login Items & Extensions; then install (ask the version), push when he asks, condense, `/clear`. `/tmp/tidy-lab/google-chrome` holds `before` and `after` (gone after a restart).
+Push when he asks (two commits plus the version commit). No phase is planned after this: phase 13 (Cleanup) only when he says the project is finished or abandoned. Otherwise the open issues below, his call.
 
 ## Open issues
 
@@ -28,11 +24,11 @@ Phase 12's rest (`docs/plan.md`, "His test, then the real thing", step 5 on): hi
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
-- `launchctl bootout` in the user domain ran for real (found 2026-12-16 in the log): taydic calls it before every plist it moves from `~/Library/LaunchAgents`, and it moved Google's (2026-11-02, 11-28, 12-12); the result isn't logged, so whether a job was loaded is unknown. Never run for real yet: the system domain (with sudo). Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
+- `launchctl bootout` in the user domain ran for real (found 2026-12-16 in the log): taydic calls it before every plist it moves from `~/Library/LaunchAgents`, and it moved Google's (2026-11-02, 11-28, 12-12, and 12-16 via the helpers block); the result isn't logged, so whether a job was loaded is unknown. Never run for real yet: the system domain (with sudo). Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
 
 ## Current state
 
-taydic **1.3.0** (1.2.0 plus recent-documents lists, dotfiles, a cask's download) is installed as `~/.local/bin/taydic` (in his PATH). 178 tests. His Terminal has Full Disk Access since 2026-10-19; the Claude app doesn't.
+taydic **2.0.0** (1.3.0 plus the files of an app's helpers and the other-app rule fix) is installed as `~/.local/bin/taydic` (in his PATH). 195 tests. His Terminal has Full Disk Access since 2026-10-19; the Claude app doesn't.
 
 ## Finished phases (one line each)
 
@@ -41,3 +37,4 @@ taydic **1.3.0** (1.2.0 plus recent-documents lists, dotfiles, a cask's download
 - 9: `taydic leftovers <name>` + menu option 4, installed as 0.3.0.
 - 10: Roblox-test fixes (`~/Library` and temp/cache folders as strict locations, bundle ID prefix, privacy reset), orphans in the cache folder; installed as 1.0.0 and 1.1.0.
 - 11: test lab (2026-12-12 to 12-16): `scripts/snap.sh` (read-only snapshots, reviewed by an independent agent) and `scripts/report.sh`; CotEditor, Vivaldi, Obsidian and Chrome measured. Fixes: recent-documents lists, dotfiles outside `~/Library`, a cask's download. Obsidian then scored 8 of 8. Chrome's updater → phase 12. Installed as 1.3.0. Details: `docs/history.md`.
+- 12: helpers inside the app (2026-12-16): `Helpers.swift` (Chrome's GoogleUpdater and the like, same maker only, unticked, own block), a fix of the other-app rule (Claude Code URL Handler vs Claude.app); his real Chrome uninstall left only what's left on purpose. Installed as 2.0.0. Details: `docs/history.md`.

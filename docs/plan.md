@@ -61,75 +61,11 @@ Planned 2026-12-12, Damba's idea. Every improvement so far came after a real run
 
 Not in the first version: keychain items (`security dump-keychain`) and login items (`sfltool dumpbtm`). First find out with Damba whether they open a dialog or need root; never sudo from the agent. Live per-process tracing (`fs_usage`, `eslogger`) needs root: only if the noise is too much, and only run by Damba himself.
 
-## Phase 12 — Helpers inside the app (in progress)
+## Phase 12 — Helpers inside the app (done ✅ 2026-12-16)
 
-Planned 2026-12-16, Damba's call, after Chrome in the test lab (phase 11). **The spec is in `docs/goal.md`, under `taydic uninstall`, "Helpers inside the app": read it first.** This section is the why, where things stand, what's there already, and the build plan.
+Done: `Helpers.swift` (the programs inside an app by the same maker, like Chrome's GoogleUpdater, and their files outside it), in `uninstall` and the brew flow; then a fix of the other-app rule (Claude Code URL Handler got Claude.app's own files as fuzzy matches). His real Chrome uninstall left only what's left on purpose. Installed as 2.0.0. Spec: `docs/goal.md` ("Helpers inside the app"); the why, his choices and the real run: `docs/history.md`.
 
-- Model: Opus 5.5. Effort: xhigh (his defaults since 2026-12-12). Plan mode: not needed (the design is the spec; ask him if something in it turns out not to fit the code).
-- One session: build → tests → danger check → his dry-runs → commit → his real Chrome uninstall → install. Then condense, `/clear`.
-
-### Why
-
-- **Three uninstalls left Google's updater behind.** taydic removed Chrome on 2026-11-12, 11-28 and 12-12 (the last via brew, `--zap` No, with the zap list). Each time Google's updater stayed: on 2026-12-16 `~/Library/Application Support/Google/GoogleUpdater` was 805 MB (779 MB of it a cached Chrome update package in `crx_cache`), with `~/Library/LaunchAgents/com.google.GoogleUpdater.wake.plist` (runs the updater every hour, `StartInterval 3600`), `~/Library/Caches/com.google.GoogleUpdater`, `~/Library/HTTPStorages/com.google.GoogleUpdater`, `Application Support/Google/RLZ` and empty `~/Library/Google`, `~/Library/Caches/Google` and `~/Applications/Chrome Apps.localized`. Found by chance before the lab test; he cleared it with `taydic leftovers google` (the three Google folders as name matches, the three updater items as fuzzy ones) and `rm -r` of the empty Chrome Apps folder.
-- **The lab run** (label `google-chrome`, 2026-12-16 18:04–18:09): `brew install --cask google-chrome` (159.0.8154.108), used for a few minutes with the Claude extension (not logged in) and uBlock Origin Lite. Sizes here are `du`'s (MiB), a bit lower than taydic's (MB). macOS showed "GoogleUpdater can run in the background" (Login Items & Extensions). New: the app (769 MB), `~/Library/Application Support/Google/` (291 MB: `Chrome` = the profile, `GoogleUpdater`, `RLZ`), `~/Library/Caches/Google/Chrome` (54 MB), `~/Library/Google/GoogleSoftwareUpdate/Actives/com.google.Chrome` (the old updater, Keystone), `~/Library/LaunchAgents/com.google.GoogleUpdater.wake.plist`, `~/Library/Caches/com.google.GoogleUpdater`, `~/Library/HTTPStorages/com.google.GoogleUpdater`, `~/Library/Preferences/com.google.Chrome.plist` and `com.google.Keystone.Agent.plist`, `<var>/C/com.google.Chrome` and `.helper`, `<var>/X/com.google.Chrome.code_sign_clone` (empty), `~/Library/Caches/com.apple.nsurlsessiond/Downloads/com.google.Chrome`, Homebrew's download (289 MB + its link) and `/opt/homebrew/Caskroom/google-chrome`. No new launchd label in `launchctl list`, no pkgs, no system extensions. The extensions left nothing outside Chrome's profile (`NativeMessagingHosts` there is empty).
-- **What `uninstall chrome --dry-run` found** (release build with phase 11's fixes, run by Claude, Trash untouched): `brew uninstall --cask google-chrome`; sure: `nsurlsessiond/Downloads/com.google.Chrome`, `com.google.Chrome.plist`, `C/com.google.Chrome` and `.helper`, `Application Support/Google/Chrome` (305 MB) and `Caches/Google/Chrome` (56 MB), the last two from the zap list; asked separately (zap list): `~/Library/Google/GoogleSoftwareUpdate`, `com.google.Keystone.Agent.plist`; at the end Homebrew's download (303 MB). **Missed:** the launch agent, `Application Support/Google/GoogleUpdater`, `Caches/com.google.GoogleUpdater`, `HTTPStorages/com.google.GoogleUpdater` (and on purpose: `RLZ`, the empty maker folders, `X/…code_sign_clone`).
-- **Why it missed them:** the updater has a bundle ID of its own (`com.google.GoogleUpdater`, not `com.google.Chrome…`), its folder sits a level deeper in the maker's folder (`Application Support/Google/`), and the cask's zap list only knows the older updater (Keystone). **But Chrome carries it inside itself:** `Contents/Frameworks/Google Chrome Framework.framework/Versions/159.0.8154.108/Helpers/GoogleUpdater.app` (`com.google.GoogleUpdater`), and in that one `Contents/Helpers/GoogleSoftwareUpdate.bundle` (`com.google.Keystone`). So taydic can read which helpers an app brings and look for their files too.
-
-### Where things stand (2026-12-16)
-
-- **Chrome stays installed** (brew cask, 159.0.8154.108) until this phase has been built and he has dry-run it on the real one (his choice). He doesn't uninstall it before that, and doesn't need to use it.
-- **The lab:** `/tmp/tidy-lab/google-chrome/before` and `after` are there; `gone` comes after the real uninstall in this phase. A restart empties `/tmp/tidy-lab`: then there's no report, and we check the paths above by hand with `ls -d` (read-only, Claude may). Full Disk Access stays on for his Terminal.
-- **The updater's state right now:** `Application Support/Google/GoogleUpdater/Current` points to `157.0.8089.0`, which isn't there (its log ends with `UpdaterMain (--install) returned 27`), and no Google job shows in `launchctl list`. The plist and the folders are there. It may repair itself when Chrome runs: don't count on either state.
-- **Checked read-only on all his apps** (a Python walk in the scratchpad, not in the repo; under 0.1 s per app, the biggest 3,186 folders): same-maker helpers only in Chrome (GoogleUpdater, Keystone), UTM (`com.utmapp.QEMUHelper` and `QEMULauncher`, XPC services), WhatsApp (`net.whatsapp.MacPlugin`) and Claude (`com.anthropic.claude.ios-sim`). Other makers' parts (Sparkle's `org.sparkle-project.*` in AppCleaner, Prism Launcher, macshot, WhatsApp; Swift packages' `*.resources` bundles in Telegram and UTM) and Apple's (`com.apple.Functions.help` in Pages, Numbers, Keynote) fall outside the rule. Claude has another app of the same maker installed (`Claude Code URL Handler`, `com.anthropic.claude-code-url-handler`), so its helper's files are never offered: a real test of that rule.
-
-### What's there already (reuse it)
-
-- `Leftovers.find(bundleID:names:home:temp:others:)`: one level deep in the Library locations (`libraryLocations`), `~/Library` itself (strict) and the temp-like folders (`T`, `C`, nsurlsessiond's downloads, the recent-documents lists), with `match()` (`.bundleID` also covers the ID with `.<more>` after it, `.bundleIDPrefix`, `.name`, `.fuzzy`), `usableNames` (drops generic names: `updater`, `helper`, …), `macOSFolderNames`, `othersClaim`, and `merge` (strongest match per path wins, denylist, items inside other items dropped). For helpers: drop its fuzzy results.
-- `Leftovers.otherApps(than:)`: installed apps (`AppFinder.installedApps`: `/Applications`, `Utilities`, `~/Applications`) plus running ones (`RunningApps.bundles`), minus the app and everything inside it. For the same-maker rule, leave out copies of the app's own helpers (a running GoogleUpdater from `Application Support/Google/GoogleUpdater`).
-- `App` and `AppFinder.load(path)`: reads `Contents/Info.plist`, gives `names` (folder name, `CFBundleName`, `CFBundleDisplayName`, executable). Works for `.app`, `.xpc`, `.appex` and `.bundle` alike.
-- `Leftover.Match` (order = strength; `checkedByDefault` is false for fuzzy, zap, dotfile): add `.helper` (label "helper", unticked) last, so the app's own matches win in `merge`.
-- `RemovalPlan.Doubtful` (`fuzzy`, `uncertain`, `dotfiles`, `orphans`: each a block with its own `y/o/N` in `Remover.run`, in the order given): add `helpers(notes:)` (the note is the helper's name).
-- `Remover.moveToTrash` already runs `launchctl bootout gui/<uid> <plist>` before every plist from `~/Library/LaunchAgents` (it did for Google's plists on 2026-11-02, 11-28, 12-12); one in `/Library/LaunchAgents` goes through the sudo batch with `sudo -n /bin/launchctl bootout system`.
-- `UninstallCommand.uninstallApps` / `group(for:)`: the review list per app from `Leftovers.find(for:)`; `labelled(.fuzzy)` / `labelled(.dotfile)` become the doubtful blocks. Add `labelled(.helper)`.
-- `BrewFlow.run`: reads the zap list before `brew uninstall` (`candidate.app` is from before it too); `own` = taydic's own search, `fromZap` = what only the zap list adds. Read the helpers at the same moment as the zap list. The "still running" rule for a formula's temp files (`processes`, `RunningApps.processPaths`) is the model for the running rule here.
-- Tests: `Fixture` (fake home with `T`/`C`, fake Trash), `Transcript` (records `ask`/`choose`/`launchctl`/`sudo`/`tccutil`, runs nothing), `FakeBrew`; `LabFindingsTests` holds the lab's real paths as regression tests.
-
-### What to build
-
-1. **`Sources/TidyCore/Helpers.swift`**: the helpers inside an app (spec: which bundles, same maker, depth 12, no symlinks, never Apple's). Reads only.
-2. **In `Leftovers`**: the helpers' files: per helper `find` by its bundle ID and exact names (no fuzzy), plus the maker's folder (one level deeper, only the entry named after the helper); labelled `.helper` with the helper's name as note; nothing when another app of the same maker is installed or running (copies of the helpers don't count), with the "Kept …" line; items a running program lives in stay, with their "Kept …" line.
-3. **`Leftover.Match.helper`**, **`RemovalPlan.Doubtful.helpers`** (block text from the spec).
-4. **`uninstall`**: helpers in each app's group (unticked), their own block, the "Kept" lines after the list (next to the SIP and Full Disk Access notes).
-5. **Brew flow**: helpers read before `brew uninstall` (and in `--dry-run`), added to the leftovers, their own block, the "Kept" lines.
-6. **Docs**: `docs/goal.md` (drop "not built yet"), `docs/rules.md` (code map: `Helpers.swift`; safety design: the blocks asked separately), `README.md` (one line under uninstall), `docs/progress.md`.
-
-### Tests
-
-- Which helpers (fixture bundles): nested in `Frameworks/…/Versions/<v>/Helpers/X.app`, an `.xpc`, an `.appex`, a `.bundle` inside a helper; skipped: the app's own ID and IDs starting with it, `com.apple.*`, another maker (`org.sparkle-project.*`), IDs of two parts, a symlinked folder, deeper than 12 levels, a bundle without `Info.plist` or bundle ID.
-- Where (fixture home): `Caches`, `HTTPStorages`, `LaunchAgents` by bundle ID (+ `.wake.plist`, `.Agent.plist`), the maker's folder in `~/Library` and in `Application Support` (only the helper's entry: not `RLZ`, not the maker's folder itself), no fuzzy, generic names never, label `helper`, unticked, the note.
-- Same maker: another installed app `com.google.drivefs` → nothing offered + the "Kept" line; a running copy of GoogleUpdater (same ID, outside the app) doesn't count.
-- Running: a process path inside an offered folder → those items stay + the "Kept" line.
-- Plan: their own block and question; the sure `y` never takes them; `o` one by one; `launchctl bootout` recorded for the plist (Transcript), never for anything else.
-- Brew flow: helpers read before `FakeBrew`'s uninstall (an app gone afterwards still gets them); `--dry-run` shows the block.
-- `LabFindingsTests`: Chrome's real names and paths from 2026-12-16.
-
-### Danger check (before his test)
-
-Could it offer another app's files? (same maker only, the other-app rule, exact names only, only the helper's entry in the maker's folder, Apple never, the denylist, `merge`.) Could a `bootout` hit a job that isn't the helper's? (only plists named after the helper's bundle ID, in `~/Library/LaunchAgents` or with sudo in `/Library/LaunchAgents`.) Can the walk hang or crawl? (depth 12, no symlinks.) `leftovers` and `junk` unchanged? Write the answers in `docs/progress.md`.
-
-### His test, then the real thing
-
-1. Claude: `swift test`, `swift build -c release`, then the dry-run without a terminal (no container involved): `.build/release/taydic uninstall chrome --dry-run < /dev/null`.
-2. Damba: `~/tidy/.build/release/taydic uninstall chrome --dry-run`. Expected: a block "Files of the app's helpers" with the launch agent, `Application Support/Google/GoogleUpdater`, `Caches/com.google.GoogleUpdater`, `HTTPStorages/com.google.GoogleUpdater` (`~/Library/Google/GoogleSoftwareUpdate` and the Keystone plist stay in the zap list's block); nothing else new.
-3. Damba, as checks of the rules on other real apps: `~/tidy/.build/release/taydic uninstall utm --dry-run` (UTM's XPC helpers; measuring their containers can make macOS ask the Claude app, so he runs it) and `~/tidy/.build/release/taydic uninstall claude --dry-run` (expected: nothing new. Its helper Claude iOS Sim has no files, and the "Kept" line only comes when there were files to keep: Damba's choice, 2026-12-16).
-4. Commit, after his OK.
-5. Damba: the real `~/tidy/.build/release/taydic uninstall chrome` (`--zap` No; `y` to the sure items, then his own call per block), `~/tidy/scripts/snap.sh gone google-chrome`, Claude runs `scripts/report.sh google-chrome`; he looks in System Settings › General › Login Items & Extensions whether GoogleUpdater is gone.
-6. Install (bump `Version.swift`, ask the version), push when he asks, condense this phase, remind him of `/clear`.
-
-### Not in this phase
-
-- An app's own folder inside a maker's folder for a non-brew install (a Chrome from a `.dmg` misses its profile `Application Support/Google/Chrome`): a later step if he wants it.
-- `RLZ` and the empty maker folders (no `rmdir`: his choice, 2026-11-02), Chromium's `X/…code_sign_clone` (his choice, 2026-11-02), bottles of formulae (open issue), login items via `sfltool dumpbtm` (only after asking him).
+For later, only if he wants: an app's own folder inside a maker's folder for a non-brew install (a Chrome from a `.dmg` misses its profile `Application Support/Google/Chrome`); login items via `sfltool dumpbtm` (only after asking him). Left on purpose: `RLZ` and the empty maker folders (no `rmdir`), Chromium's `X/…code_sign_clone`.
 
 ## Phase 13 — Cleanup (not started)
 
