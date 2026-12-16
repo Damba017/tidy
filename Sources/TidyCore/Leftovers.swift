@@ -93,13 +93,14 @@ public enum Leftovers {
     /// temp and cache folders, full of every program's files, and nsurlsessiond's download folder) a fuzzy match
     /// counts only for a name shaped like a bundle ID (com.roblox.player.installer.lock), never for a plain one.
     /// Neither ever offers a name of macOS's own folders. What another app claims as well is left out: with a
-    /// longer bundle ID it's that app's (com.google.Chrome.canary next to com.google.Chrome, com.foo.AppBeta next to com.foo.App);
+    /// longer bundle ID it's that app's (com.google.Chrome.canary next to com.google.Chrome, com.foo.AppBeta next to com.foo.App),
+    /// and what only looks like this app's is that of any app whose bundle ID it carries (see `othersClaim`);
     /// with the same bundle ID (a second copy, Xcode-beta next to Xcode) or by the same name
     /// (Firefox Nightly is "firefox" too, in the same Application Support/Firefox) it's shared.
     static func find(bundleID: String?, names: [String], in locations: [String], strict: [String] = [],
                      temp: [String] = [], others: [App]) -> [Leftover] {
         let names = usableNames(names)
-        let theirIDs = bundleID.map { id in others.compactMap(\.bundleID).filter { $0.count >= id.count } } ?? []
+        let theirIDs = others.compactMap(\.bundleID)
         let theirNames = usableNames(others.flatMap(\.names))
         var found: [Leftover] = []
         for location in locations + strict + temp {
@@ -109,18 +110,25 @@ public enum Leftovers {
                 guard let match = match(entry, bundleID: bundleID, names: names) else { continue }
                 if (isStrict || isTemp) && macOSFolderNames.contains(entry.lowercased()) { continue }
                 if match == .fuzzy && (isStrict || (isTemp && Junk.bundleID(in: entry) == nil)) { continue }
-                if othersClaim(entry, match: match, theirIDs: theirIDs, theirNames: theirNames) { continue }
+                if othersClaim(entry, match: match, ownID: bundleID, theirIDs: theirIDs, theirNames: theirNames) { continue }
                 found.append(Leftover(path: location + "/" + entry, match: match))
             }
         }
         return merge(found)
     }
 
-    /// True when another app claims `entry` as well (see `find`): one of `theirIDs` (their bundle IDs that could
-    /// claim it) does, or it's named after one of `theirNames` (their usable names) and `match`, how it matched
-    /// this app, isn't this app's very bundle ID.
-    static func othersClaim(_ entry: String, match: Leftover.Match?, theirIDs: [String], theirNames: [String]) -> Bool {
-        theirIDs.contains { claims($0, entry) }
+    /// True when another app claims `entry` as well (see `find`): one of `theirIDs` (the other apps' bundle IDs)
+    /// names it (see `claims`), or it's named after one of `theirNames` (their usable names) and `match`, how it
+    /// matched this app, isn't this app's very bundle ID. When it matched this app's bundle ID (`ownID`) or its
+    /// prefix, only an ID at least as long claims it: com.google.Chrome.canary's files next to com.google.Chrome,
+    /// but com.foo.App never takes com.foo.AppBeta's own. When it only looks like this app's (a name, fuzzy, or
+    /// not at all), any ID does: com.anthropic.claudefordesktop is Claude's, not Claude Code URL Handler's,
+    /// although "claude" is in it (found 2026-12-16).
+    static func othersClaim(_ entry: String, match: Leftover.Match?, ownID: String?, theirIDs: [String],
+                            theirNames: [String]) -> Bool {
+        let byOwnID = match == .bundleID || match == .bundleIDPrefix
+        let ids = byOwnID ? theirIDs.filter { $0.count >= ownID?.count ?? 0 } : theirIDs
+        return ids.contains { claims($0, entry) }
             || (match != .bundleID && Self.match(entry, bundleID: nil, names: theirNames) == .name)
     }
 

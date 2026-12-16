@@ -204,6 +204,34 @@ private func other(_ bundleID: String?, at path: String, name: String? = nil, ex
             == ["com.google.Chrome.canary", "com.google.Chrome.canary.plist"])
 }
 
+@Test func whatOnlyLooksLikeTheAppsButCarriesAnotherAppsBundleIDIsThatApps() throws {
+    // Found 2026-12-16: Claude Code URL Handler got Claude.app's own files as fuzzy matches ("claude" is in them),
+    // because Claude's bundle ID is shorter than the handler's.
+    let fx = try Fixture()
+    defer { fx.remove() }
+    try fx.folder("lib/Caches/com.anthropic.claudefordesktop")
+    try fx.folder("lib/Caches/com.anthropic.claudefordesktop.ShipIt")
+    try fx.file("lib/Preferences/com.anthropic.claudefordesktop.plist")
+    try fx.folder("lib/Caches/com.anthropic.claude-code-url-handler")  // the handler's own
+    let nodejs = try fx.folder("lib/Caches/claude-cli-nodejs")          // no bundle ID in it: still fuzzy
+    let locations = ["Caches", "Preferences"].map { fx.root + "/lib/" + $0 }
+    let claude = other("com.anthropic.claudefordesktop", at: "/Applications/Claude.app", name: "Claude")
+    let handler = other("com.anthropic.claude-code-url-handler", at: "/Applications/Claude Code URL Handler.app",
+                        name: "Claude Code URL Handler", executable: "claude")
+
+    let forHandler = Leftovers.find(bundleID: handler.bundleID, names: handler.names, in: locations, others: [claude])
+    let forClaude = Leftovers.find(bundleID: claude.bundleID, names: claude.names, in: locations, others: [handler])
+
+    #expect(forHandler.map { ($0.path as NSString).lastPathComponent } == ["com.anthropic.claude-code-url-handler", "claude-cli-nodejs"])
+    #expect(forHandler.last == Leftover(path: nodejs, match: .fuzzy))
+    // Claude's own files stay Claude's (the handler's longer ID doesn't take them), and the handler keeps its own.
+    #expect(forClaude.map { ($0.path as NSString).lastPathComponent } == [
+        "com.anthropic.claudefordesktop", "com.anthropic.claudefordesktop.ShipIt", "com.anthropic.claudefordesktop.plist",
+        "claude-cli-nodejs",
+    ])
+    #expect(forClaude.map(\.match) == [.bundleID, .bundleID, .bundleID, .fuzzy])
+}
+
 @Test func anInstalledAppWhoseBundleIDStartsLikeItKeepsItsFiles() throws {
     let fx = try Fixture()
     defer { fx.remove() }

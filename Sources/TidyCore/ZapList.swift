@@ -16,9 +16,7 @@ enum ZapList {
                           others: [App]) -> [Leftover] {
         let names = Leftovers.usableNames(names)
         let bundles = ([app].compactMap { $0 } + others.map(\.path)).map(Paths.normalize)
-        // Without a bundle ID to compare with, every other app's ID counts.
-        let ids = others.compactMap(\.bundleID)
-        let theirIDs = bundleID.map { id in ids.filter { $0.count >= id.count } } ?? ids
+        let theirIDs = others.compactMap(\.bundleID)
         let theirNames = Leftovers.usableNames(others.flatMap(\.names))
         let libraries = [Paths.normalize(home + "/Library"), "/Library"].map { $0.lowercased() + "/" }
         var found: [Leftover] = []
@@ -28,7 +26,7 @@ enum ZapList {
             let match = Leftovers.match(entry, bundleID: bundleID, names: names)
             // Apple's own (com.apple.sharedfilelist) only ever through the app's bundle ID, as in taydic's own search.
             if match == nil && entry.lowercased().contains("com.apple.") { continue }
-            if Leftovers.othersClaim(entry, match: match, theirIDs: theirIDs, theirNames: theirNames) { continue }
+            if Leftovers.othersClaim(entry, match: match, ownID: bundleID, theirIDs: theirIDs, theirNames: theirNames) { continue }
             let inLibrary = libraries.contains { path.lowercased().hasPrefix($0) }
             if let match, match != .fuzzy, inLibrary {
                 found.append(Leftover(path: path, match: match))

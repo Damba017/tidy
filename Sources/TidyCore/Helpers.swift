@@ -158,7 +158,7 @@ public enum Helpers {
         guard !Leftovers.usableNames([maker]).isEmpty, !Leftovers.macOSFolderNames.contains(maker) else { return [] }
         let id = helper.bundleID.lowercased()
         let names = Leftovers.usableNames(helper.names)
-        let theirIDs = others.compactMap(\.bundleID).filter { $0.count >= id.count }
+        let theirIDs = others.compactMap(\.bundleID)
         let theirNames = Leftovers.usableNames(others.flatMap(\.names))
         var found: [Leftover] = []
         for location in [home + "/Library"] + Leftovers.libraryLocations(home: home) {
@@ -169,7 +169,8 @@ public enum Helpers {
                     let lower = entry.lowercased()
                     guard lower == id || names.contains(lower), !lower.contains("com.apple.") else { continue }
                     let match: Leftover.Match = lower == id ? .bundleID : .name
-                    if Leftovers.othersClaim(entry, match: match, theirIDs: theirIDs, theirNames: theirNames) { continue }
+                    if Leftovers.othersClaim(entry, match: match, ownID: helper.bundleID, theirIDs: theirIDs,
+                                             theirNames: theirNames) { continue }
                     found.append(Leftover(path: makers + "/" + entry, match: .helper))
                 }
             }
