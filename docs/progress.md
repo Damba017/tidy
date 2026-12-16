@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`. Not pushed yet. Details: `docs/history.md`.
+2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
 2026-12-16 (night, last): phase 11 closed. Docs committed (`ed75fbd`: Obsidian and Chrome results, the helpers spec in `docs/goal.md`, phase 12 in `docs/plan.md`, Cleanup is now phase 13). Installed as **1.3.0** (his choice; phase 11's fixes), 178 tests, checked with `cmp` and `--version`, pushed.
 
@@ -16,7 +16,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Push when he asks (two commits plus the version commit). No phase is planned after this: phase 13 (Cleanup) only when he says the project is finished or abandoned. Otherwise the open issues below, his call.
+No phase is planned after phase 12: phase 13 (Cleanup) only when he says the project is finished or abandoned. Otherwise the open issues below, his call.
 
 ## Open issues
 
