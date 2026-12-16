@@ -18,7 +18,9 @@ Model, effort and plan mode are only noted for phases that aren't started yet. T
 9. ✅ **`taydic leftovers <name>`** + menu option 4 (2026-10-20, Damba's idea). Installed as 0.3.0.
 10. ✅ **What the Roblox test found** (2026-10-21): `~/Library` itself and the temp/cache folders as strict locations, the bundle ID prefix match, the privacy reset with `tccutil`; then orphans in the cache folder. Installed as 1.0.0 and 1.1.0.
 
-## Phase 11 — Test lab: what apps really create (not started)
+## Phase 11 — Test lab: what apps really create (done ✅ 2026-12-16)
+
+Done: steps 1–4 and the apps CotEditor, Vivaldi, Obsidian, Chrome; installed as 1.3.0. Kept here because `scripts/snap.sh` and `scripts/report.sh` still follow these rules; Chrome's real uninstall and `gone` are part of phase 12.
 
 Planned 2026-12-12, Damba's idea. Every improvement so far came after a real run (Roblox, Helium, Zen). Here we measure first: a read-only script lists what an app creates when it's installed, opened and used, and we compare that with what `taydic uninstall <name> --dry-run` finds. Gaps become fixes (his choice per gap); real paths become regression tests.
 
