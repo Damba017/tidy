@@ -24,13 +24,13 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11, step 4: build the fixes he chose (`docs/plan.md`, step 4): first the read-only check of the recent-documents `.sfl4`, then settle the exact dotfile folders with him, then code → tests → his dry-runs (the Vivaldi download is still in Homebrew's cache for that) → commit. Obsidian: his call whether still needed.
+Phase 11, step 4: build the fixes he chose (`docs/plan.md`, step 4): first the read-only check of the recent-documents `.sfl4`, then settle the exact dotfile folders with him, then code → tests → his dry-runs (the Vivaldi download is still in Homebrew's cache for that) → commit. Then Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-16): `before obsidian` → install, use, quit → `after` → I run `scripts/report.sh obsidian` → his dry-run → real uninstall → `gone`. Then condense phase 11 and remind him of `/clear`.
 
 ## Open issues
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
-- Never run for real yet: `launchctl bootout`. Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium: worked.)
+- Never run for real yet: `launchctl bootout`. Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
 
 ## Current state
 
