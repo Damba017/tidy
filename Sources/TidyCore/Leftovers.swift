@@ -4,7 +4,8 @@ public struct Leftover: Sendable, Equatable {
     /// How a leftover was matched to its app, strongest first.
     public enum Match: Int, Sendable, Comparable {
         /// `zap`: only the cask's zap list names it, and it isn't plainly the app's (see `ZapList`).
-        case bundleID, pkgReceipt, bundleIDPrefix, name, fuzzy, zap
+        /// `dotfile`: in the home folder's dot folders with the app's name as a whole word (see `dotfileMatches`).
+        case bundleID, pkgReceipt, bundleIDPrefix, name, fuzzy, zap, dotfile
 
         public var label: String {
             switch self {
@@ -14,6 +15,7 @@ public struct Leftover: Sendable, Equatable {
             case .name: "name"
             case .fuzzy: "fuzzy"
             case .zap: "zap list"
+            case .dotfile: "dotfile"
             }
         }
 
@@ -23,8 +25,8 @@ public struct Leftover: Sendable, Equatable {
     public let path: String
     public let match: Match
 
-    /// Fuzzy matches (the name only appears somewhere in it) and doubtful zap-list items start unchecked.
-    public var checkedByDefault: Bool { match != .fuzzy && match != .zap }
+    /// Fuzzy matches (the name only appears somewhere in it), doubtful zap-list items and dotfiles start unchecked.
+    public var checkedByDefault: Bool { ![.fuzzy, .zap, .dotfile].contains(match) }
 }
 
 /// Finds what an app left behind in the Library folders and in its .pkg receipts.
@@ -32,7 +34,7 @@ public enum Leftovers {
     /// Every folder leftovers are looked for in, one level deep. `temp`: the user's own temp and cache
     /// folders (see `Paths.userTempFolders`).
     public static func locations(home: String = Paths.home, temp: [String] = Paths.userTempFolders) -> [String] {
-        libraryLocations(home: home) + [home + "/Library"] + temp + [backgroundDownloads(home: home)]
+        libraryLocations(home: home) + [home + "/Library"] + temp + [backgroundDownloads(home: home), recentDocuments(home: home)]
     }
 
     /// Where macOS's background-download service (nsurlsessiond) keeps a folder per app, named after the
@@ -40,6 +42,14 @@ public enum Leftovers {
     /// of the temp folders; Apple's own folders in there (com.apple.bird) only ever match by bundle ID.
     static func backgroundDownloads(home: String) -> String {
         home + "/Library/Caches/com.apple.nsurlsessiond/Downloads"
+    }
+
+    /// Where macOS keeps each app's list of recently opened documents (File > Open Recent), one file per app
+    /// named after its bundle ID in lower case (com.coteditor.coteditor.sfl4). macOS never removes one when its
+    /// app goes, and no program keeps them open (checked 2026-12-16), so moving one is safe. Searched by the
+    /// rules of the temp folders. The lists all apps share (RecentApplications.sfl4, …) are one folder up: never searched.
+    static func recentDocuments(home: String) -> String {
+        home + "/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
     }
 
     static func libraryLocations(home: String) -> [String] {
@@ -57,15 +67,17 @@ public enum Leftovers {
     public static func find(for app: App) -> [Leftover] {
         let others = otherApps(than: app)
         return merge(find(bundleID: app.bundleID, names: app.names, home: Paths.home, temp: Paths.userTempFolders, others: others)
-            + pkgLeftovers(for: app, others: others))
+            + pkgLeftovers(for: app, others: others)
+            + dotfileMatches(names: app.names, home: Paths.home, toolFolders: macOSToolFolders, others: others))
     }
 
     /// The Library and temp leftovers for something with this bundle ID (if any) and these names.
-    /// `temp`: the user's temp and cache folders; nsurlsessiond's download folder goes by their rules too.
+    /// `temp`: the user's temp and cache folders; nsurlsessiond's download folder and the recent-documents lists
+    /// go by their rules too.
     /// `others`: the other apps on this Mac (see `otherApps`).
     public static func find(bundleID: String?, names: [String], home: String, temp: [String], others: [App]) -> [Leftover] {
         find(bundleID: bundleID, names: names, in: libraryLocations(home: home), strict: [home + "/Library"],
-             temp: temp + [backgroundDownloads(home: home)], others: others)
+             temp: temp + [backgroundDownloads(home: home), recentDocuments(home: home)], others: others)
     }
 
     /// Looks one level deep in each of `locations`, `strict` and `temp`. In `strict` (~/Library itself, full of
@@ -176,6 +188,52 @@ public enum Leftovers {
         let paths = [".config/", ".cache/", ".local/share/", ".local/state/", "."].map { home + "/" + $0 + name }
             + [home + "/." + name + "rc"]
         return merge(paths.filter(Paths.exists).map { Leftover(path: $0, match: .name) })
+    }
+
+    /// The folders `dotfileMatches` looks in, one level deep: the home folder itself (only names that start
+    /// with a dot there) and the dot folders programs keep their files in.
+    static func dotfileFolders(home: String) -> [String] {
+        [home] + [".config", ".cache", ".local/share", ".local/state"].map { home + "/" + $0 }
+    }
+
+    /// What's in the home folder's dot folders (`dotfileFolders`) with one of `names` in it as a whole word
+    /// (~/.local/share/.vivaldi_reporting_data for Vivaldi). Outside ~/Library any program may use that word
+    /// too, so these are all `.dotfile`: unticked and asked separately. Not for a name macOS has a tool of
+    /// (in `toolFolders`: zsh, vim and git share their dotfiles with it), not what one of the other apps'
+    /// names (`others`) matches as well, and never Apple's names. Reads only.
+    static func dotfileMatches(names: [String], home: String, toolFolders: [String], others: [App]) -> [Leftover] {
+        let names = usableNames(names).filter { macOSTool($0, in: toolFolders) == nil }
+        guard !names.isEmpty else { return [] }
+        let theirNames = usableNames(others.flatMap(\.names))
+        var found: [Leftover] = []
+        for folder in dotfileFolders(home: home) {
+            for entry in AppFinder.contents(of: folder) where folder != home || entry.hasPrefix(".") {
+                guard wholeWord(entry, names), !wholeWord(entry, theirNames) else { continue }
+                found.append(Leftover(path: folder + "/" + entry, match: .dotfile))
+            }
+        }
+        return merge(found)
+    }
+
+    /// True when one of `names` (in lower case) is in `entry` as a whole word: its words in that order, with
+    /// anything but letters and digits around them (".vivaldi_reporting_data" has "vivaldi", "prism-launcher"
+    /// has "prism launcher"), or written as one word ("prismlauncher"). Never Apple's names.
+    static func wholeWord(_ entry: String, _ names: [String]) -> Bool {
+        let lower = entry.lowercased()
+        guard !lower.contains("com.apple.") else { return false }
+        let words = words(lower)
+        return names.contains { name in
+            let parts = Self.words(name)
+            guard !parts.isEmpty else { return false }
+            if words.contains(parts.joined()) { return true }
+            guard words.count >= parts.count else { return false }
+            return (0...(words.count - parts.count)).contains { Array(words[$0 ..< $0 + parts.count]) == parts }
+        }
+    }
+
+    /// "a.b_c d" → ["a", "b", "c", "d"]
+    static func words(_ text: String) -> [String] {
+        text.split { !($0.isLetter || $0.isNumber) }.map(String.init)
     }
 
     /// Where macOS keeps its own command-line tools.

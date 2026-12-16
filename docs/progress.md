@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-16 (night): phase 11, step 4 built and committed. `.sfl4` checked read-only: safe (no program keeps it open, macOS never removes one). His choices: dotfiles in `~` too (dot-names) + `~/.config`, `~/.cache`, `~/.local/share`, `~/.local/state`, whole word, unticked, block and question of their own; cask download in the brew flow and `leftovers`; bottles later. Built: recent-documents lists searched like `T`/`C`; `RemovalPlan` holds several doubtful blocks; `Leftovers.dotfileMatches`; `BrewDownload.swift`. 178 tests. Dry-runs (his and mine): `leftovers vivaldi` finds the dotfile and the 235 MB download, `coteditor` and `deezer` their `.sfl4` (fuzzy), `deezer` also `~/.config/deezer-desktop` in a dotfile block of its own; a fixture `Zed.app` finds `~/.config/zed`. Trash untouched.
+
 2026-12-16 (evening, later): phase 11, step 3, Vivaldi (cask): taydic found 13 of 15; missed `~/.local/share/.vivaldi_reporting_data` and Homebrew's 224 MB download (both still there after his real uninstall; `brew uninstall --cask` worked). Report: Homebrew self-update is noise, app-named folders that existed fold to `+N`, Spotlight jobs counted. 163 tests. Committed. His decisions on the gaps: `docs/plan.md`, step 4.
 
 2026-12-16 (evening): phase 11, step 3, first app: CotEditor (App Store). taydic found 4 of its 8 things and nothing else; still there after his real uninstall: its recent-documents `.sfl4`, its iCloud registration (CloudDocs) and its Biome folder (details: `docs/history.md`). Report tuned: the app's name beats noise rules; App Store, shell and `swift test` noise. 163 tests. Committed. Gaps decided after Vivaldi (his call).
@@ -24,9 +26,11 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11, step 4: build the fixes he chose (`docs/plan.md`, step 4): first the read-only check of the recent-documents `.sfl4`, then settle the exact dotfile folders with him, then code → tests → his dry-runs (the Vivaldi download is still in Homebrew's cache for that) → commit. Then Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-16): `before obsidian` → install, use, quit → `after` → I run `scripts/report.sh obsidian` → his dry-run → real uninstall → `gone`. Then condense phase 11 and remind him of `/clear`.
+Phase 11: Obsidian (Electron, .dmg) as a check of the fixes (his call, 2026-12-16): `before obsidian` → install, use, quit → `after` → I run `scripts/report.sh obsidian` → his dry-run → real uninstall → `gone`. Then condense phase 11 and remind him of `/clear`.
 
 ## Open issues
+
+- Bottles of formulae leave their download in Homebrew's cache too (link in the cache root + `_bottle_manifest`): add to `BrewDownload` once a real bottle is in his cache to check against (`docs/plan.md`, step 4).
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.

@@ -69,7 +69,7 @@ func runJunk(category: JunkCategory?, options: JunkOptions, dryRun: Bool) -> Int
     }
 
     show("")
-    let plan = RemovalPlan(paths: selected, doubtful: .orphans(notes.filter { selected.contains($0.key) }))
+    let plan = RemovalPlan(paths: selected, doubtful: [.orphans(notes.filter { selected.contains($0.key) })])
     let result = Remover.run(plan, dryRun: dryRun, say: show, ask: ask, choose: choose)
     return result.failed > 0 ? 1 : 0
 }

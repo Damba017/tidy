@@ -1,7 +1,8 @@
 import Foundation
 
 /// The Homebrew part of `taydic uninstall`, one package at a time: warn about dependents, ask,
-/// `brew uninstall` (brew owns that step), then the leftovers through the safety core.
+/// `brew uninstall` (brew owns that step), then the leftovers through the safety core, and for a cask
+/// at the end the download brew keeps in its cache, with a question of its own.
 public enum BrewFlow {
     /// True when the package was uninstalled, or would be in a dry run.
     public static func run(
@@ -95,7 +96,8 @@ public enum BrewFlow {
         // The cask's app (and so its bundle ID) came from before the uninstall, so it still counts.
         let own = Leftovers.merge(
             (macOSTool == nil ? dotfiles : [])
-                + Leftovers.find(bundleID: candidate.app?.bundleID, names: candidate.names, home: home, temp: temp, others: others))
+                + Leftovers.find(bundleID: candidate.app?.bundleID, names: candidate.names, home: home, temp: temp, others: others)
+                + Leftovers.dotfileMatches(names: candidate.names, home: home, toolFolders: toolFolders, others: others))
         // What the zap list adds: only what taydic's own search didn't find.
         let found = Set(own.map { Paths.normalize($0.path) })
         let fromZap = ZapList.leftovers(zapList ?? [], bundleID: candidate.app?.bundleID, names: candidate.names,
@@ -109,17 +111,32 @@ public enum BrewFlow {
             say("Kept \(inTemp.map(\.path).map(Paths.display).joined(separator: ", ")): \(package.name) is still running (\(running)).")
             leftovers.removeAll { leftover in inTemp.contains { $0.path == leftover.path } }
         }
-        guard !leftovers.isEmpty else {
+        if leftovers.isEmpty {
             say("No \(kept.isEmpty ? "" : "other ")leftovers found for \(package.name).")
-            return true
+        } else {
+            say("")
+            say("Leftovers of \(package.name):")
+            let fuzzy = leftovers.filter { $0.match == .fuzzy }.map(\.path)
+            let unsure = leftovers.filter { $0.match == .zap }.map(\.path)
+            let dotfiles = leftovers.filter { $0.match == .dotfile }.map(\.path)
+            let notes = Dictionary(fromZap.map { ($0.path, "from the cask's zap list") }, uniquingKeysWith: { first, _ in first })
+            remove(RemovalPlan(paths: leftovers.map(\.path),
+                               doubtful: [unsure.isEmpty ? .fuzzy(fuzzy) : .uncertain(fuzzy: fuzzy, zap: unsure), .dotfiles(dotfiles)],
+                               notes: notes, home: home))
         }
-        say("")
-        say("Leftovers of \(package.name):")
-        let fuzzy = leftovers.filter { $0.match == .fuzzy }.map(\.path)
-        let unsure = leftovers.filter { $0.match == .zap }.map(\.path)
-        let notes = Dictionary(fromZap.map { ($0.path, "from the cask's zap list") }, uniquingKeysWith: { first, _ in first })
-        remove(RemovalPlan(paths: leftovers.map(\.path), doubtful: unsure.isEmpty ? .fuzzy(fuzzy) : .uncertain(fuzzy: fuzzy, zap: unsure),
-                           notes: notes, home: home))
+        if package.kind == .cask {
+            offerDownload(of: package.name, home: home, say: say, remove: remove)
+        }
         return true
+    }
+
+    /// The download brew keeps of cask `token` in its cache (see `BrewDownload`), if any: at the end, after
+    /// the uninstall and its leftovers, through the safety core with a y/N of its own. Shared with `leftovers`.
+    public static func offerDownload(of token: String, home: String, say: (String) -> Void, remove: (RemovalPlan) -> Void) {
+        let download = BrewDownload.cask(token, home: home)
+        guard !download.isEmpty else { return }
+        say("")
+        say("Homebrew's download of \(token), asked separately (brew keeps it in its cache after the uninstall):")
+        remove(RemovalPlan(paths: download, home: home))
     }
 }

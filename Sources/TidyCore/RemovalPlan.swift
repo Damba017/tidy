@@ -14,8 +14,10 @@ public struct RemovalPlan: Sendable {
         public let path: String
         public let size: Int64
         public let status: Status
-        /// Only a guess (a fuzzy match, an orphan): shown and asked about separately.
-        public internal(set) var isDoubtful = false
+        /// Only a guess (a fuzzy match, a dotfile, an orphan): which of the plan's doubtful blocks it's in.
+        /// Each block is shown and asked about separately.
+        public internal(set) var doubt: Int?
+        public var isDoubtful: Bool { doubt != nil }
         /// Shown next to a doubtful item, e.g. "high confidence".
         public internal(set) var note: String?
     }
@@ -42,10 +44,22 @@ public struct RemovalPlan: Sendable {
                      notes: Dictionary(fuzzy.map { ($0, "fuzzy match") }, uniquingKeysWith: { first, _ in first }))
         }
 
+        /// Files in the home folder's dot folders (~ itself, ~/.config, ~/.local/share, …) with the app's name
+        /// in them as a whole word: outside ~/Library, where any program may use that word too.
+        public static func dotfiles(_ paths: [String]) -> Doubtful {
+            Doubtful(paths: paths, one: "dotfile", many: "dotfiles",
+                     why: "outside ~/Library, named after the app; another program may use them too", notes: [:])
+        }
+
         /// Library items no installed app claims; `notes` holds each one's confidence.
         public static func orphans(_ notes: [String: String]) -> Doubtful {
             Doubtful(paths: Array(notes.keys), one: "orphan", many: "orphans", why: "no installed app claims them",
                      notes: notes)
+        }
+
+        /// "fuzzy match" / "2 fuzzy matches"
+        func count(_ n: Int) -> String {
+            n == 1 ? "1 \(one)" : "\(n) \(many)"
         }
     }
 
@@ -59,30 +73,35 @@ public struct RemovalPlan: Sendable {
 
     public let items: [Item]
     let home: String
-    let doubt: Doubtful?
+    /// The doubtful blocks, in the order they're asked about.
+    let doubts: [Doubtful]
     /// Only for apps that are in the plan and can be moved.
     public let privacy: [PrivacyReset]
 
-    /// `doubtful`: the paths among `paths` that are only a guess. They get their own block in the plan
-    /// and their own question, so they never go along on the same "y" as the sure ones.
+    /// `doubtful`: the paths among `paths` that are only a guess, in blocks (fuzzy matches, dotfiles). Each
+    /// block gets its own place in the plan and its own question, in this order, so they never go along on
+    /// the same "y" as the sure ones, nor on each other's. A path in two blocks belongs to the first.
     /// `privacy`: apps among `paths` whose privacy permissions are offered for a reset.
-    public init(paths: [String], doubtful: Doubtful? = nil, privacy: [PrivacyReset] = []) {
+    public init(paths: [String], doubtful: [Doubtful] = [], privacy: [PrivacyReset] = []) {
         self.init(paths: paths, doubtful: doubtful, privacy: privacy, home: Paths.home)
     }
 
     /// `notes`: shown next to those items, sure or doubtful, after the doubtful ones' own.
-    init(paths: [String], doubtful: Doubtful? = nil, privacy: [PrivacyReset] = [], notes extra: [String: String] = [:],
+    init(paths: [String], doubtful: [Doubtful] = [], privacy: [PrivacyReset] = [], notes extra: [String: String] = [:],
          home: String) {
-        let notes = Dictionary(((doubtful?.notes ?? [:]).map { $0 } + extra.map { $0 }).map { (Paths.normalize($0.key), $0.value) },
+        let notes = Dictionary((doubtful.flatMap { $0.notes.map { $0 } } + extra.map { $0 }).map { (Paths.normalize($0.key), $0.value) },
                                uniquingKeysWith: { a, _ in a })
-        let guesses = Set((doubtful?.paths ?? []).map(Paths.normalize))
+        var guesses: [String: Int] = [:]
+        for (index, doubt) in doubtful.enumerated() {
+            for path in doubt.paths.map(Paths.normalize) where guesses[path] == nil { guesses[path] = index }
+        }
         var seen = Set<String>()
         var items: [Item] = []
         for raw in paths {
             let path = Paths.normalize(raw)
             guard seen.insert(path).inserted else { continue }
             var item = Self.classify(path, home: home)
-            item.isDoubtful = guesses.contains(path)
+            item.doubt = guesses[path]
             item.note = notes[path]
             items.append(item)
         }
@@ -98,13 +117,13 @@ public struct RemovalPlan: Sendable {
         }
         let movable = Set(items.filter { $0.status == .trash || $0.status == .sudo }.map(\.path))
         let resets = privacy.map { PrivacyReset(app: Paths.normalize($0.app), name: $0.name, bundleID: $0.bundleID) }
-        self.init(items: items, home: home, doubt: doubtful, privacy: resets.filter { movable.contains($0.app) })
+        self.init(items: items, home: home, doubts: doubtful, privacy: resets.filter { movable.contains($0.app) })
     }
 
-    init(items: [Item], home: String, doubt: Doubtful? = nil, privacy: [PrivacyReset] = []) {
+    init(items: [Item], home: String, doubts: [Doubtful] = [], privacy: [PrivacyReset] = []) {
         self.items = items
         self.home = home
-        self.doubt = doubt
+        self.doubts = doubts
         self.privacy = privacy
     }
 
@@ -114,9 +133,15 @@ public struct RemovalPlan: Sendable {
 
     /// First question: sure items that can go to the Trash without root.
     var sure: [Item] { Self.byFolder(items.filter { $0.status == .trash && !$0.isDoubtful }) }
-    /// Second question: the doubtful items, with or without root.
-    var doubtful: [Item] { Self.byFolder(items.filter { $0.isDoubtful && ($0.status == .trash || $0.status == .sudo) }) }
-    /// Third question: sure items that need root.
+    /// Then one question per doubtful block, in order: its items, with or without root. Empty blocks are left out.
+    var doubtful: [(doubt: Doubtful, items: [Item])] {
+        let movable = items.filter { $0.status == .trash || $0.status == .sudo }
+        let blocks = Set(movable.compactMap(\.doubt)).sorted()
+        return blocks.map { index in
+            (index < doubts.count ? doubts[index] : .fuzzy([]), Self.byFolder(movable.filter { $0.doubt == index }))
+        }
+    }
+    /// Last question: sure items that need root.
     var root: [Item] { Self.byFolder(items.filter { $0.status == .sudo && !$0.isDoubtful }) }
 
     /// `items` with the ones in the same folder together, the order the plan shows them in (and moves them in).
@@ -131,23 +156,16 @@ public struct RemovalPlan: Sendable {
         return folders.flatMap { inFolder[$0] ?? [] }
     }
 
-    /// "fuzzy match" / "2 fuzzy matches"
-    func doubtfulCount(_ n: Int) -> String {
-        let doubt = doubt ?? .fuzzy([])
-        return n == 1 ? "1 \(doubt.one)" : "\(n) \(doubt.many)"
-    }
-
     /// Every item with its full location (its folder, then its name), grouped by what will happen to it,
     /// in the order of the questions.
     public func render() -> [String] {
         var lines: [String] = []
         let blocked = Self.byFolder(items.filter { if case .blocked = $0.status { true } else { false } })
-        let doubt = doubt ?? .fuzzy([])
-        let groups = [
-            ("Move to the Trash", sure),
-            (doubt.many.prefix(1).uppercased() + doubt.many.dropFirst() + ", asked separately (\(doubt.why))", doubtful),
-            ("Needs administrator rights (sudo)", root),
-        ]
+        let groups = [("Move to the Trash", sure)]
+            + doubtful.map { doubt, items in
+                (doubt.many.prefix(1).uppercased() + doubt.many.dropFirst() + ", asked separately (\(doubt.why))", items)
+            }
+            + [("Needs administrator rights (sudo)", root)]
         for (title, group) in groups where !group.isEmpty {
             lines.append("\(title): \(Self.describe(group))")
             lines += Self.listed(group) { item, name in

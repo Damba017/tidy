@@ -221,7 +221,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     t.answers = [true]
     t.choices = [.all]
 
-    _ = run(RemovalPlan(paths: [a, b, c, f1, f2], doubtful: .fuzzy([f1, f2]), home: fx.home), in: fx, t)
+    _ = run(RemovalPlan(paths: [a, b, c, f1, f2], doubtful: [.fuzzy([f1, f2])], home: fx.home), in: fx, t)
 
     // Right under the answer, per folder; where it went only when the name changed.
     let asked = try #require(t.lines.firstIndex { $0.hasPrefix("? Move 3 items") })
@@ -385,7 +385,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     let t = Transcript()
     t.answers = [true]  // yes to the sure match; the fuzzy question gets the default: none
 
-    let plan = RemovalPlan(paths: [sure, fuzzy], doubtful: .fuzzy([fuzzy]), home: fx.home)
+    let plan = RemovalPlan(paths: [sure, fuzzy], doubtful: [.fuzzy([fuzzy])], home: fx.home)
     let result = run(plan, in: fx, t)
 
     let text = plan.render().joined(separator: "\n")
@@ -409,7 +409,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     t.answers = [false]  // no to the sure match
     t.choices = [.all]   // y: all fuzzy ones
 
-    let plan = RemovalPlan(paths: [sure, fuzzyA, fuzzyB], doubtful: .fuzzy([fuzzyA, fuzzyB]), home: fx.home)
+    let plan = RemovalPlan(paths: [sure, fuzzyA, fuzzyB], doubtful: [.fuzzy([fuzzyA, fuzzyB])], home: fx.home)
     let result = run(plan, in: fx, t)
 
     #expect(t.questions[1].hasPrefix("Move the 2 fuzzy matches"))
@@ -429,7 +429,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     t.answers = [true, false, true]  // a: yes, b: no (back to the question), then c: yes
 
     let notes = [a: "high confidence", b: "low confidence", c: "high confidence"]
-    let result = run(RemovalPlan(paths: [a, b, c], doubtful: .orphans(notes), home: fx.home), in: fx, t)
+    let result = run(RemovalPlan(paths: [a, b, c], doubtful: [.orphans(notes)], home: fx.home), in: fx, t)
 
     #expect(t.questions.count == 5)
     #expect(t.questions[0].hasPrefix("Move the 3 orphans"))
@@ -451,7 +451,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     t.choices = [.oneByOne, .none]
     t.answers = [true, false]  // a: yes, b: no → back to the question → Enter: none of the rest
 
-    let result = run(RemovalPlan(paths: [a, b, c], doubtful: .orphans([a: "high", b: "high", c: "high"]),
+    let result = run(RemovalPlan(paths: [a, b, c], doubtful: [.orphans([a: "high", b: "high", c: "high"])],
                                  home: fx.home), in: fx, t)
 
     #expect(t.questions.count == 4)
@@ -464,7 +464,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     let fx = try Fixture()
     defer { fx.remove() }
     let a = try fx.file("home/Library/Preferences/com.gone.app.plist")
-    let text = RemovalPlan(paths: [a], doubtful: .orphans([a: "high confidence"]), home: fx.home).render()
+    let text = RemovalPlan(paths: [a], doubtful: [.orphans([a: "high confidence"])], home: fx.home).render()
         .joined(separator: "\n")
     #expect(text.contains("Orphans, asked separately (no installed app claims them): 1 item"))
     #expect(text.contains("com.gone.app.plist  (high confidence)"))
@@ -475,7 +475,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     defer { fx.remove() }
     let path = try fx.file("home/root-owned-lookalike")
     try fx.folder("home/.Trash")
-    let item = RemovalPlan.Item(path: path, size: 10, status: .sudo, isDoubtful: true)
+    let item = RemovalPlan.Item(path: path, size: 10, status: .sudo, doubt: 0)
 
     let no = Transcript()
     _ = run(RemovalPlan(items: [item], home: fx.home), in: fx, no)
@@ -497,7 +497,7 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
     let fuzzy = try fx.file("home/lookalike")
     let t = Transcript()
 
-    _ = run(RemovalPlan(paths: [fuzzy], doubtful: .fuzzy([fuzzy]), home: fx.home), in: fx, t, dryRun: true)
+    _ = run(RemovalPlan(paths: [fuzzy], doubtful: [.fuzzy([fuzzy])], home: fx.home), in: fx, t, dryRun: true)
 
     #expect(t.questions.isEmpty)
     #expect(t.lines.contains { $0.hasPrefix("Fuzzy matches, asked separately") })
@@ -704,4 +704,47 @@ func realTrashMovesASymlinkNotWhatItPointsTo() throws {
     #expect(Paths.exists(target + "/keep.txt"))
     #expect(destination.hasPrefix(Paths.home + "/.Trash/tidy-test-link"))
     #expect(lstat(destination, &st) == 0 && (st.st_mode & S_IFMT) == S_IFLNK)
+}
+
+@Test func dotfilesGetABlockAndAQuestionOfTheirOwnAfterTheFuzzyOnes() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let sure = try fx.file("home/Library/Caches/sure")
+    let fuzzy = try fx.file("home/Library/Caches/lookalike")
+    let dotfile = try fx.file("home/.local/share/.tidytest_data")
+    let both = try fx.file("home/.config/tidytest-both")  // in both blocks: the first one's
+    let t = Transcript()
+    t.answers = [true]
+    t.choices = [.none, .all]  // fuzzy: none, dotfiles: all
+
+    let plan = RemovalPlan(paths: [sure, fuzzy, dotfile, both], doubtful: [.fuzzy([fuzzy, both]), .dotfiles([dotfile, both])],
+                           home: fx.home)
+    let text = plan.render()
+    let result = run(plan, in: fx, t)
+
+    #expect(text.contains { $0.hasPrefix("Fuzzy matches, asked separately (only the name looks alike): 2 items") })
+    #expect(text.contains { $0.hasPrefix("Dotfiles, asked separately (outside ~/Library, named after the app; ") && $0.contains(": 1 item") })
+    #expect(t.questions.count == 3)
+    #expect(t.questions[1].hasPrefix("Move the 2 fuzzy matches"))
+    #expect(t.questions[2].hasPrefix("Move the 1 dotfile ("))
+    #expect(t.lines.contains("Kept 2 fuzzy matches."))
+    #expect(result.moved == 2)
+    #expect(Set(fx.trashed()) == ["sure", ".tidytest_data"])
+    #expect(Paths.exists(fuzzy) && Paths.exists(both))
+}
+
+@Test func aDryRunShowsBothDoubtfulBlocksWithoutAsking() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let fuzzy = try fx.file("home/Library/Caches/lookalike")
+    let dotfile = try fx.file("home/.config/tidytest")
+    let t = Transcript()
+
+    _ = run(RemovalPlan(paths: [fuzzy, dotfile], doubtful: [.fuzzy([fuzzy]), .dotfiles([dotfile])], home: fx.home), in: fx, t,
+            dryRun: true)
+
+    #expect(t.questions.isEmpty)
+    #expect(t.lines.contains { $0.hasPrefix("Fuzzy matches, asked separately") })
+    #expect(t.lines.contains { $0.hasPrefix("Dotfiles, asked separately") })
+    #expect(fx.trashed().isEmpty)
 }

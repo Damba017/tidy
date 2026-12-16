@@ -3,7 +3,8 @@ import TidyCore
 
 /// `taydic leftovers <name>`: what an app or tool that's already gone left behind, found by its name.
 /// Refuses a name that's still installed (that's `taydic uninstall`). Then the review list and the
-/// safety core, with the fuzzy matches unticked and asked about separately, like everywhere.
+/// safety core, with the fuzzy matches and dotfiles unticked and asked about separately, like everywhere,
+/// and at the end the download Homebrew keeps of a cask by that name, with a question of its own.
 /// Without a name (from the menu) it asks for one.
 func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
     let interactive = isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1
@@ -48,8 +49,8 @@ func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
         showSIPNote(sipProtected)
         showPrivacyNotes(protected: privacyProtected, notSearched: notSearched)
         show("")
-        show("No leftovers of \"\(name)\" found; nothing was changed.")
-        return 0
+        show("No leftovers of \"\(name)\" found.")
+        return offerDownload(of: name, dryRun: dryRun) ? 0 : 1
     }
 
     let selected: [String]
@@ -69,16 +70,28 @@ func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
     showSIPNote(sipProtected)
     showPrivacyNotes(protected: privacyProtected, notSearched: notSearched)
     guard !selected.isEmpty else {
-        print("Nothing selected; nothing was changed.")
-        return 0
+        print("Nothing selected.")
+        return offerDownload(of: name, dryRun: dryRun) ? 0 : 1
     }
 
-    // Ticked fuzzy matches get their own block and question in the plan (all of them, when it looks like an installed app).
-    let fuzzy = found.filter { !similar.isEmpty || $0.match == .fuzzy }.map(\.path)
+    // Ticked fuzzy matches get their own block and question in the plan (all of them, when it looks like an
+    // installed app), and so do ticked dotfiles.
+    let dotfiles = found.filter { $0.match == .dotfile }.map(\.path)
+    let fuzzy = found.filter { $0.match != .dotfile && (!similar.isEmpty || $0.match == .fuzzy) }.map(\.path)
     show("")
-    let result = Remover.run(RemovalPlan(paths: selected, doubtful: .fuzzy(fuzzy)), dryRun: dryRun,
+    let result = Remover.run(RemovalPlan(paths: selected, doubtful: [.fuzzy(fuzzy), .dotfiles(dotfiles)]), dryRun: dryRun,
                              say: show, ask: ask, choose: choose)
-    return result.failed == 0 ? 0 : 1
+    let downloadOK = offerDownload(of: name, dryRun: dryRun)
+    return result.failed == 0 && downloadOK ? 0 : 1
+}
+
+/// The download Homebrew keeps of a cask called `name`, if any, with its own question. False if something failed to move.
+private func offerDownload(of name: String, dryRun: Bool) -> Bool {
+    var failed = 0
+    BrewFlow.offerDownload(of: name, home: Paths.home, say: show) { plan in
+        failed += Remover.run(plan, dryRun: dryRun, say: show, ask: ask, choose: choose).failed
+    }
+    return failed == 0
 }
 
 /// From the menu: the name to look for, or nil when the user just presses Enter.

@@ -61,9 +61,10 @@ public enum LeftoverSearch {
         return (path + ["/opt/homebrew/bin", Paths.home + "/.local/bin"]).filter { $0.hasPrefix("/") }
     }
 
-    /// What's left of `name`: in the folders `taydic uninstall` looks in (by name, or fuzzy where that counts)
-    /// and the dotfiles a command-line tool leaves (~/.config/<name>, …). What another app on this Mac claims,
-    /// by bundle ID or by name, is left out, and so are dotfiles macOS's own tool of that name uses.
+    /// What's left of `name`: in the folders `taydic uninstall` looks in (by name, or fuzzy where that counts),
+    /// the dotfiles a command-line tool leaves (~/.config/<name>, …) and the rest of the home folder's dot
+    /// folders with `name` as a whole word (`.dotfile`). What another app on this Mac claims, by bundle ID or
+    /// by name, is left out, and so are dotfiles macOS's own tool of that name uses.
     public static func find(_ name: String, others: [App]) -> [Leftover] {
         find(name, home: Paths.home, temp: Paths.userTempFolders, toolFolders: Leftovers.macOSToolFolders, others: others)
     }
@@ -75,8 +76,9 @@ public enum LeftoverSearch {
         // As spelled on disk: the user may type "Discord" for ~/.config/discord.
         let dotfiles = Leftovers.macOSTool(name, in: toolFolders) != nil ? []
             : Leftovers.dotfiles(for: name, home: home).map { Leftover(path: Paths.normalize($0.path), match: $0.match) }
+        let named = Leftovers.dotfileMatches(names: [name], home: home, toolFolders: toolFolders, others: others)
         let theirIDs = others.compactMap(\.bundleID)
-        return Leftovers.merge((library + dotfiles).filter { leftover in
+        return Leftovers.merge((library + dotfiles + named).filter { leftover in
             let entry = (leftover.path as NSString).lastPathComponent
             return !theirIDs.contains { Leftovers.claims($0, entry) }
         })

@@ -517,3 +517,144 @@ private func tidyTestCask(_ fx: Fixture) -> Candidate {
     #expect(unread.lines.contains { $0.hasSuffix("  com.example.tidytest") })
     #expect(!unread.lines.contains { $0.contains("TidyTest  (from") })
 }
+
+// MARK: - Homebrew's download of a cask (the test lab's Vivaldi run, 2026-12-16)
+
+private let vivaldiFile = "dd0cc4d5218d148cd7b7d25e6f60bb455f09eaf02d778daa0f3baf25b04fcc8e--Vivaldi.8.3.4191.57.universal.tar.xz"
+
+/// Homebrew's cache in the fixture: the file in downloads/ and its link in Cask/, as brew lays them out.
+@discardableResult
+private func download(_ token: String, file: String, in fx: Fixture, bytes: Int = 1000) throws -> (link: String, file: String) {
+    let cache = fx.home + "/Library/Caches/Homebrew"
+    let path = try fx.file("home/Library/Caches/Homebrew/downloads/" + file, bytes: bytes)
+    try fx.folder("home/Library/Caches/Homebrew/Cask")
+    let link = cache + "/Cask/\(token)--1.0.tar.xz"
+    try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: "../downloads/" + file)
+    return (link, path)
+}
+
+@Test func aCasksDownloadIsItsLinkAndTheFileItPointsTo() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let own = try download("vivaldi", file: vivaldiFile, in: fx)
+    try download("vivaldi-snapshot", file: "aaaa--Vivaldi.9.0.universal.tar.xz", in: fx)  // another cask's
+    try fx.file("home/Library/Caches/Homebrew/Cask/vivaldi--0.9.dmg")                        // not a link: left alone
+
+    #expect(Set(BrewDownload.cask("vivaldi", home: fx.home)) == [own.link, own.file])
+    #expect(Set(BrewDownload.cask("Vivaldi", home: fx.home)) == [own.link, own.file])
+    #expect(BrewDownload.cask("vivald", home: fx.home).isEmpty)
+    #expect(BrewDownload.cask("../Cask/vivaldi", home: fx.home).isEmpty)
+    // Moving the link moves only the link (normalize keeps its own name).
+    #expect(Paths.normalize(own.link) == own.link)
+    // The folders themselves never go, only what's in them.
+    for folder in ["Cask", "downloads"] {
+        #expect(Denylist.reason(for: fx.home + "/Library/Caches/Homebrew/" + folder, home: fx.home)
+            == "standard folder, only what's inside may go")
+    }
+}
+
+@Test func aDownloadOutsideDownloadsOrSharedWithAnotherCaskIsntOffered() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cask = fx.home + "/Library/Caches/Homebrew/Cask"
+    let shared = try download("tidytest", file: "bbbb--Shared.tar.xz", in: fx)
+    let other = cask + "/tidytest-other--1.0.tar.xz"
+    try FileManager.default.createSymbolicLink(atPath: other, withDestinationPath: "../downloads/bbbb--Shared.tar.xz")
+    let outside = try fx.file("home/Documents/precious.tar.xz")
+    let away = cask + "/tidytest--2.0.tar.xz"
+    try FileManager.default.createSymbolicLink(atPath: away, withDestinationPath: "../../../../Documents/precious.tar.xz")
+    let absolute = cask + "/tidytest--3.0.tar.xz"
+    try FileManager.default.createSymbolicLink(atPath: absolute, withDestinationPath: outside)
+
+    // Only the links: the shared file stays, and nothing outside downloads/ is ever offered.
+    #expect(Set(BrewDownload.cask("tidytest", home: fx.home)) == [shared.link, away, absolute])
+}
+
+@Test func aCasksDownloadIsOfferedAtTheEndWithItsOwnQuestion() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let prefs = try fx.file("home/Library/Preferences/com.example.tidytest.plist")
+    let own = try download("tidytestcask", file: "cccc--TidyTest.1.0.tar.xz", in: fx, bytes: 5000)
+    let app = App(path: fx.root + "/apps/TidyTest.app", bundleID: "com.example.tidytest", bundleName: nil,
+                  displayName: nil, executable: nil, source: .manual)
+    let cask = Candidate(package: BrewPackage(name: "tidytestcask", kind: .cask, apps: ["TidyTest.app"]), app: app)
+    let t = Transcript()
+    t.answers = [true, false, true, true]  // uninstall: yes, --zap: no, leftovers: yes, download: yes
+
+    #expect(flow(cask, in: fx, t, FakeBrew()))
+
+    #expect(t.questions.count == 4)
+    #expect(t.questions[2].hasPrefix("Move 1 item, "))
+    #expect(t.questions[3].hasPrefix("Move 2 items, "))
+    let heading = t.lines.firstIndex { $0.hasPrefix("Homebrew's download of tidytestcask, asked separately") }
+    let leftoversQuestion = t.lines.firstIndex { $0 == "? " + t.questions[2] }
+    #expect(heading != nil && leftoversQuestion != nil && heading! > leftoversQuestion!)
+    #expect(!Paths.exists(prefs) && !Paths.exists(own.link) && !Paths.exists(own.file))
+    #expect(Set(fx.trashed()) == ["com.example.tidytest.plist", "tidytestcask--1.0.tar.xz", "cccc--TidyTest.1.0.tar.xz"])
+}
+
+@Test func aCasksDownloadIsOfferedWithoutOtherLeftoversAndKeptOnNo() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let own = try download("tidytestcask", file: "cccc--TidyTest.1.0.tar.xz", in: fx)
+    let cask = Candidate(package: BrewPackage(name: "tidytestcask", kind: .cask, apps: []))
+    let t = Transcript()
+    t.answers = [true, false, false]  // uninstall: yes, --zap: no, download: no
+
+    #expect(flow(cask, in: fx, t, FakeBrew()))
+
+    #expect(t.lines.contains("No leftovers found for tidytestcask."))
+    #expect(t.questions.last?.hasPrefix("Move 2 items, ") == true)
+    #expect(Paths.exists(own.link) && Paths.exists(own.file))
+}
+
+@Test func theDownloadIsOnlyOfferedForACaskThatWasUninstalled() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let own = try download("tidytestcask", file: "cccc--TidyTest.1.0.tar.xz", in: fx)
+    try download("tidytesttool", file: "dddd--tidytesttool.bottle.tar.gz", in: fx)  // a formula: not yet
+    let cask = Candidate(package: BrewPackage(name: "tidytestcask", kind: .cask, apps: []))
+
+    let no = Transcript()
+    no.answers = [false]  // uninstall: no
+    #expect(!flow(cask, in: fx, no, FakeBrew()))
+    #expect(no.questions.count == 1)
+
+    let failed = FakeBrew()
+    failed.status = 1
+    let t = Transcript()
+    t.answers = [true, false]
+    #expect(!flow(cask, in: fx, t, failed))
+    #expect(!t.lines.contains { $0.hasPrefix("Homebrew's download") })
+
+    let tool = Transcript()
+    tool.answer = true
+    #expect(flow(formula("tidytesttool"), in: fx, tool, FakeBrew()))
+    #expect(!tool.lines.contains { $0.hasPrefix("Homebrew's download") })
+
+    let dry = Transcript()
+    #expect(flow(cask, in: fx, dry, FakeBrew(), dryRun: true))
+    #expect(dry.questions.isEmpty)
+    #expect(dry.lines.contains { $0.hasPrefix("Homebrew's download of tidytestcask") })
+    #expect(Paths.exists(own.link) && Paths.exists(own.file))
+}
+
+@Test func aCasksDotfilesAreAskedSeparately() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let prefs = try fx.file("home/Library/Preferences/com.example.tidytest.plist")
+    let reporting = try fx.file("home/.local/share/.tidytest_reporting_data")  // like Vivaldi's
+    let app = App(path: fx.root + "/apps/TidyTest.app", bundleID: "com.example.tidytest", bundleName: nil,
+                  displayName: nil, executable: nil, source: .manual)
+    let cask = Candidate(package: BrewPackage(name: "tidytestcask", kind: .cask, apps: ["TidyTest.app"]), app: app)
+    let t = Transcript()
+    t.answers = [true, false, true]  // uninstall: yes, --zap: no, sure leftovers: yes
+    t.choices = [.none]              // dotfiles: none
+
+    #expect(flow(cask, in: fx, t, FakeBrew()))
+
+    #expect(t.lines.contains { $0.hasPrefix("Dotfiles, asked separately") })
+    #expect(t.questions.last?.hasPrefix("Move the 1 dotfile (") == true)
+    #expect(!Paths.exists(prefs))
+    #expect(Paths.exists(reporting))
+}

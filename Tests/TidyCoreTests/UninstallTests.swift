@@ -276,8 +276,10 @@ private func other(_ bundleID: String?, at path: String, name: String? = nil, ex
     #expect(found.first { $0.path == lock }?.match == .fuzzy)
     #expect(found.first { $0.path == lock }?.checkedByDefault == false)
     let downloads: String = fx.home + "/Library/Caches/com.apple.nsurlsessiond/Downloads"
-    let last: [String] = [fx.home + "/Library"] + temp + [downloads]
-    #expect(Array(Leftovers.locations(home: fx.home, temp: temp).suffix(4)) == last)
+    let recent: String = fx.home + "/Library/Application Support/com.apple.sharedfilelist/"
+        + "com.apple.LSSharedFileList.ApplicationRecentDocuments"
+    let last: [String] = [fx.home + "/Library"] + temp + [downloads, recent]
+    #expect(Array(Leftovers.locations(home: fx.home, temp: temp).suffix(5)) == last)
 }
 
 @Test func backgroundDownloadFoldersOfTheAppAreFoundByItsBundleID() throws {

@@ -17,8 +17,8 @@ public enum Remover {
 
     /// Prints the full `plan` with `say` (what, from where, how big), then asks:
     /// - `ask` (y/N) once for the sure items that can go to the Trash;
-    /// - `choose` (all / one by one / none) for the doubtful items; after an N on one of them,
-    ///   `choose` comes back for the ones that are left;
+    /// - `choose` (all / one by one / none) for the doubtful items, once per block (fuzzy matches, then
+    ///   dotfiles); after an N on one of them, `choose` comes back for the ones that are left;
     /// - `ask` (y/N) once for everything that needs sudo.
     /// Right after the yes that moves an app with a privacy reset in the plan: `ask` (y/N) for that reset,
     /// which then runs right before the app goes (tccutil can't find the app once it's gone).
@@ -51,10 +51,10 @@ public enum Remover {
     ) -> RemovalResult {
         plan.render().forEach(say)
         let sure = plan.sure
-        let doubtful = plan.doubtful
+        let blocks = plan.doubtful
         var root = plan.root
         var result = RemovalResult()
-        if sure.isEmpty && doubtful.isEmpty && root.isEmpty {
+        if sure.isEmpty && blocks.isEmpty && root.isEmpty {
             say("Nothing to remove.")
             return result
         }
@@ -162,12 +162,12 @@ public enum Remover {
             }
         }
 
-        // Doubtful items never go along on the same "y" as the sure ones.
-        if !doubtful.isEmpty {
+        // Doubtful items never go along on the same "y" as the sure ones, nor on another block's.
+        for (doubt, doubtful) in blocks {
             if askedBefore {
                 // Show them again right before the question; the list above may have scrolled away.
                 say("")
-                say("Asked separately: \(plan.doubtfulCount(doubtful.count)), \(total(doubtful))")
+                say("Asked separately: \(doubt.count(doubtful.count)), \(total(doubtful))")
                 RemovalPlan.listed(doubtful) { item, name in
                     "      " + name + [item.note, item.status == .sudo ? "needs sudo" : nil].compactMap { $0 }
                         .map { "  (\($0))" }.joined()
@@ -179,12 +179,12 @@ public enum Remover {
             var approved: [RemovalPlan.Item] = []
             while !remaining.isEmpty {
                 let which = remaining.count != doubtful.count ? "the remaining " : "the "
-                switch choose("Move \(which)\(plan.doubtfulCount(remaining.count)) (\(total(remaining))) to the Trash?") {
+                switch choose("Move \(which)\(doubt.count(remaining.count)) (\(total(remaining))) to the Trash?") {
                 case .all:
                     approved += remaining
                     remaining = []
                 case .none:
-                    say("Kept \(plan.doubtfulCount(remaining.count)).")
+                    say("Kept \(doubt.count(remaining.count)).")
                     remaining = []
                 case .oneByOne:
                     // One at a time; an N keeps that one and goes back to the question above for the rest.
