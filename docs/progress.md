@@ -4,6 +4,10 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-16: Damba's baseline (`before`/`after baseline`, 5 min apart): 14 s and 25 s, 669k paths, 80 MB a snapshot, the same 25 unreadable Apple folders both times (none in his home: Full Disk Access works). In 5 min: 91 new, 23 gone, 163 changed paths: macOS (CoreSpotlight, Biome, IdentityServices, `com.apple.*` prefs) and the apps he used (Claude desktop, Claude Code, macshot). No new launchd labels, pkgs or system extensions. Apps for step 3 picked: Amphetamine, Obsidian, Vivaldi (cask). Step 1 committed.
+
+2026-12-12 (later): phase 11, step 1 built (Opus 5.5): `scripts/snap.sh before|after|gone <label>` (bash, read-only, no `rm` even as text, no Homebrew) + `SnapScriptTests` (allowlist text rules with a test of the test, fixture runs). Reviewed via Claude chat and by an independent agent (~157k tokens, 15 min: only for things like this); everything found is fixed. 155 tests. Why and details: `docs/history.md`.
+
 2026-12-12: planned phase 11, the test lab (`docs/plan.md`): a read-only script (`scripts/snap.sh`) lists what an app creates, and we compare that with `taydic uninstall --dry-run`. Cleanup is now phase 12. His "Show app's files" idea (a read-only `taydic files <name>`) can wait (his call).
 
 2026-11-02 (night): his Zen uninstall missed `~/Library/Caches/Mozilla/updates/Applications/Zen` (four levels deep; the cask's zap list has it). Now, when the answer to `--zap` is No (and in `--dry-run`), the brew flow reads the cask's zap list (`ZapList.swift`) and offers what exists: sure only in a Library folder and named after the app, the rest asked separately with the fuzzy ones; no `rmdir` (his choice). 146 tests. Damba tested the dry-runs: `zen` (the Mozilla folder, noted), `vscodium` (`com.vscodium.sfl4` ticked, `~/.vscode-oss` 327 MB asked separately). Committed (`f0534fa`), installed as **1.2.0** (his choice), checked with `cmp` and `--version`, pushed. His real `uninstall zen` with it worked: 5 moved, the Mozilla folder too. Small gap: without Full Disk Access, zap paths in protected folders are silently not found.
@@ -14,10 +18,11 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 11, the test lab (`docs/plan.md`), step 1: the read-only snapshot script, tested on fixtures, then his baseline run.
+Phase 11, step 2: `scripts/snap.sh report <label>` (new paths folded per folder, noise shown apart, tuned on `/tmp/tidy-lab/baseline`; gone after a restart). Then step 3, one app per session: Amphetamine, Obsidian, Vivaldi (`docs/plan.md`, step 3).
 
 ## Open issues
 
+- `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
 - Never run for real yet: `launchctl bootout`. Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium: worked.)
 
