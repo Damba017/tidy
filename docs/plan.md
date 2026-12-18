@@ -65,7 +65,7 @@ Not in the first version: keychain items (`security dump-keychain`) and login it
 
 Done: `Helpers.swift` (the programs inside an app by the same maker, like Chrome's GoogleUpdater, and their files outside it), in `uninstall` and the brew flow; then a fix of the other-app rule (Claude Code URL Handler got Claude.app's own files as fuzzy matches). His real Chrome uninstall left only what's left on purpose. Installed as 2.0.0. Spec: `docs/goal.md` ("Helpers inside the app"); the why, his choices and the real run: `docs/history.md`.
 
-For later, only if he wants: an app's own folder inside a maker's folder for a non-brew install (a Chrome from a `.dmg` misses its profile `Application Support/Google/Chrome`); login items via `sfltool dumpbtm` (only after asking him). Left on purpose: `RLZ` and the empty maker folders (no `rmdir`), Chromium's `X/…code_sign_clone`.
+For later: an app's own folder inside a maker's folder for a non-brew install (now phase 15). Login items via `sfltool dumpbtm`: dropped (his call, 2026-12-18; see "Not planned"). Left on purpose: `RLZ` and the empty maker folders (no `rmdir`), Chromium's `X/…code_sign_clone`.
 
 ## Phase 13 — Bottles in Homebrew's cache (done ✅ 2026-12-18)
 
@@ -92,7 +92,23 @@ Planned 2026-12-18 (his yes: "that has to be done too, as a phase of its own"). 
 
 **Then:** code, tests on fixtures (`FakeBrew` gives the dry-run output and the list before/after), docs (`docs/goal.md` brew flow, `README.md`), his dry-runs.
 
-## Phase 15 — Cleanup (not started)
+## Phase 15 — An app's folder inside its maker's folder (not started)
+
+Planned 2026-12-18 (his yes, on one condition: looking into the maker's folder must not break the other logic). A Chrome from a `.dmg` keeps its profile in `~/Library/Application Support/Google/Chrome` (bookmarks, history, extensions; often hundreds of MB): two levels deep, in a folder named after the maker, so `uninstall` misses it. Via brew the cask's zap list has it.
+
+- Model and effort: his choice at the start. Read first: `Leftovers.swift` (locations, names, the strict rules), `Helpers.swift` (same maker), `ZapList.swift`.
+- **Idea:** in the `~/Library` locations (`Application Support`, `Caches`, `Logs`, …), the folder named after the app's maker (from its bundle ID: `com.google.Chrome` → `Google`), and in it the folder named exactly after the app (`Chrome`). Only that inner folder is ever offered.
+- **His condition:** nothing else changes. Every existing test stays green unchanged; the new paths only come on top; the maker's folder itself is never offered (Google Drive and Google's updater live in it too), nor anything else in it.
+
+**Questions for him at the start** (don't guess):
+1. Which names count inside the maker's folder: only the app's exact names (`Chrome`: to check which of taydic's names for Google Chrome that is), or also ones with a version (JetBrains: `JetBrains/IntelliJIdea2025.1`)?
+2. Ticked like an exact name match, or unticked and asked separately?
+3. Only `uninstall` (an app with a bundle ID), or `leftovers <name>` too (no bundle ID there, so no maker to go by)?
+4. Another installed app of the same maker with a name like it (Chrome next to Chrome Canary, `Google/Chrome Canary`): the existing other-app rules, or stricter?
+
+**Then:** code, tests on fixtures (`Google/` with `Chrome`, `Chrome Canary`, `Drive`, `GoogleUpdater`; a maker folder with nothing of the app; a maker without a folder), docs (`docs/goal.md`, `README.md`), his dry-runs (`taydic uninstall` of an app from a `.dmg` that does this, if he has one).
+
+## Phase 16 — Cleanup (not started)
 
 Only when Damba says the project is finished or abandoned.
 
@@ -104,4 +120,4 @@ Only when Damba says the project is finished or abandoned.
 
 Nothing else is planned. Left open: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"; he never types it), spotting protected app containers before the move (with Full Disk Access it doesn't happen to him), grouping the review list per folder too (the full paths help choosing), a license.
 
-Out of scope (his call): the Dock item (Roblox put itself in his Dock; taydic leaves `com.apple.dock` alone), login items (`sfltool` showed nothing left).
+Out of scope (his call): the Dock item (Roblox put itself in his Dock; taydic leaves `com.apple.dock` alone), login items (`sfltool` showed nothing left; and 2026-12-18, again his call: not useful as long as macOS cleans them up itself, as it did with GoogleUpdater after the Chrome uninstall).

@@ -18,7 +18,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 14 (dependencies brew autoremoves): planned in `docs/plan.md`; start with its questions for him. Phase 15 (Cleanup) only when he says the project is finished or abandoned.
+Phase 14 (dependencies brew autoremoves), then phase 15 (an app's folder inside its maker's folder): both planned in `docs/plan.md`; each starts with its questions for him. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -30,7 +30,7 @@ Phase 14 (dependencies brew autoremoves): planned in `docs/plan.md`; start with 
 
 ## Current state
 
-taydic **2.1.0** (2.0.0 plus the `launchctl bootout` logging and a formula's bottle) is installed as `~/.local/bin/taydic` (in his PATH). 207 tests. His Terminal has Full Disk Access since 2026-10-19; the Claude app doesn't.
+taydic **2.1.0** (2.0.0 plus the `launchctl bootout` logging and a formula's bottle) is installed as `~/.local/bin/taydic` (in his PATH). 207 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 
