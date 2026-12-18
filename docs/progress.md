@@ -18,15 +18,15 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-No phase is planned after 13: he'll say what he wants of the open issues below. Phase 14 (Cleanup) only when he says the project is finished or abandoned.
+Phase 14 (dependencies brew autoremoves): planned in `docs/plan.md`; start with its questions for him. Phase 15 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
-- `brew uninstall` of a formula also autoremoves dependencies nothing else needs (`yyjson` went with fastfetch, 2026-12-18); taydic doesn't mention them or search their leftovers. His call, later.
+- `brew uninstall` also autoremoves dependencies nothing else needs (`yyjson` went with fastfetch, 2026-12-18): now phase 14.
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
-- `launchctl bootout` in the user domain ran for real (found 2026-12-16 in the log): taydic calls it before every plist it moves from `~/Library/LaunchAgents`, and it moved Google's (2026-11-02, 11-28, 12-12, and 12-16 via the helpers block). Since 2026-12-18 the result is logged; what each exit status means is still to be learned from a real run. Never run for real yet: the system domain (with sudo). Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
+- `launchctl bootout` of a daemon (system domain, with sudo) never ran for real yet: watch the first time. The user domain is fine (his call, 2026-12-18): it ran with every Google launch agent taydic moved, and the real Chrome uninstall of 2026-12-18 went fine (exit 5 = not loaded, logged; exit 0 not seen yet, and a failed bootout never fails the move).
 
 ## Current state
 

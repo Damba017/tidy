@@ -73,7 +73,26 @@ Done: `BrewDownload.formula` (a formula's bottle and manifest in Homebrew's cach
 
 Not in it, on purpose: source downloads (`<name>--<version>.tar.gz`) and `--git` checkouts; the dependencies `brew uninstall` autoremoves (open issue in `docs/progress.md`).
 
-## Phase 14 — Cleanup (not started)
+## Phase 14 — Dependencies brew autoremoves (not started)
+
+Planned 2026-12-18 (his yes: "that has to be done too, as a phase of its own"). `brew uninstall` also removes formulae nothing needs any more (`yyjson` went with fastfetch); taydic doesn't say so beforehand, and doesn't offer their leftovers or bottles.
+
+- Model and effort: his choice at the start. Plan mode: not needed once the questions below are answered.
+- Read first: `Sources/TidyCore/BrewFlow.swift`, `Brew.swift`, `BrewDownload.swift`.
+
+**What brew does** (read in Homebrew's own code, 2026-12-18: `cmd/uninstall.rb`, `Cleanup.autoremove` in `cleanup.rb`; not tried yet):
+- After every `brew uninstall` (formula **and** cask), unless `HOMEBREW_NO_AUTOREMOVE` is set, brew removes **every** formula that was installed as a dependency and that nothing installed needs any more, also ones that were already unneeded before this uninstall. It prints `==> Autoremoving N unneeded formulae:` and the names.
+- `brew uninstall --dry-run <name>` (`-n`) shows `==> Would autoremove N unneeded formulae:` and the names, and removes nothing (to check first that it really writes nothing, e.g. with `ls -la` of `/opt/homebrew/Cellar` and `var/homebrew` before and after, before using it as a read-only query).
+
+**Questions for him at the start** (don't guess):
+1. Say it before the "Uninstall … (via brew)?" question ("brew will also remove: yyjson"), from `brew uninstall --dry-run`? Also in taydic's own `--dry-run`?
+2. Offer a way to keep them (`HOMEBREW_NO_AUTOREMOVE=1` for that one `brew uninstall` only, after a `y/N`), or always let brew remove them?
+3. After the uninstall, per removed formula: only its bottle in the cache (`BrewDownload.formula`), or its leftovers too (the exact dotfiles `~/.config/<name>`, …; libraries like `yyjson`, `x265` rarely have any, and their names are short and generic: fuzzy matches would be risky)? One block and question for all of them, or one per formula?
+4. What was really removed: the names brew printed, or `brew list --formula` before and after (doesn't depend on brew's wording)?
+
+**Then:** code, tests on fixtures (`FakeBrew` gives the dry-run output and the list before/after), docs (`docs/goal.md` brew flow, `README.md`), his dry-runs.
+
+## Phase 15 — Cleanup (not started)
 
 Only when Damba says the project is finished or abandoned.
 
