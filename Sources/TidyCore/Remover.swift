@@ -45,7 +45,7 @@ public enum Remover {
         choose: (String) -> Choice,
         log: Log,
         sudo: ([String]) -> Int32,
-        launchctl: ([String]) -> Int32,
+        launchctl: ([String]) -> (status: Int32, message: String),
         tccutil: ([String]) -> (status: Int32, message: String),
         trashItem: (String) throws -> String
     ) -> RemovalResult {
@@ -129,13 +129,35 @@ public enum Remover {
             return "    FAILED  privacy permissions of \(reset.name): " + why
         }
 
+        /// Stops the launchd job of `item` before its plist goes, never for a path the Trash would refuse, and logs
+        /// how that went, whatever launchctl answered; the line to show under the item. A daemon's job only
+        /// `withSudo`: launchctl's own message then goes straight to the terminal, so only its exit status is known.
+        func stopJob(before item: RemovalPlan.Item, withSudo: Bool) -> String? {
+            guard let domain = Launchctl.domain(of: item.path), domain == .user || withSudo,
+                  Denylist.reason(for: item.path, home: plan.home) == nil else { return nil }
+            let arguments = Launchctl.bootout(item.path, in: domain)
+            let answer: (status: Int32, message: String)
+            switch domain {
+            case .user: answer = launchctl(arguments)
+            case .system: answer = (sudo(["-n", "/bin/launchctl"] + arguments), "")
+            }
+            let command = ((domain == .system ? ["sudo", "-n", "/bin/launchctl"] : ["launchctl"]) + arguments.dropLast())
+                .joined(separator: " ")
+            let how = "exit \(answer.status)"
+            record { try log.bootout(item.path, command + ": " + how + (answer.message.isEmpty ? "" : ": " + answer.message),
+                                     sudo: domain == .system) }
+            if answer.status == 0 { return "    stopped its launchd job" }
+            // Only launchctl's first line: the second is its stock "Try re-running the command as root", which
+            // misleads here (root doesn't help for the user's own agents). The log keeps the whole message.
+            let message = answer.message.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            return "    " + (domain == .system ? "sudo launchctl bootout: " : "launchctl bootout: ") + how
+                + (message.isEmpty ? "" : " (\(message))")
+        }
+
         func moveToTrash(_ items: [RemovalPlan.Item]) {
             shownFolder = nil
             for item in items {
-                // Stop a launch agent before its plist goes, but never for a path the Trash would refuse.
-                if Launchctl.domain(of: item.path) == .user, Denylist.reason(for: item.path, home: plan.home) == nil {
-                    _ = launchctl(Launchctl.bootout(item.path, in: .user))
-                }
+                let stopped = stopJob(before: item, withSudo: false)
                 let reset = resetPermissions(before: item)
                 do {
                     moved(item, to: try Trash.move(item.path, home: plan.home, using: trashItem), sudo: false)
@@ -144,6 +166,7 @@ public enum Remover {
                 } catch {
                     failed(item, "\(error)", sudo: false)
                 }
+                stopped.map(say)
                 reset.map(say)
             }
         }
@@ -235,11 +258,7 @@ public enum Remover {
                             for rest in root[index...] { failed(rest, "not moved", sudo: true) }
                             break
                         }
-                        switch Launchctl.domain(of: item.path) {
-                        case .user: _ = launchctl(Launchctl.bootout(item.path, in: .user))
-                        case .system: _ = sudo(["-n", "/bin/launchctl"] + Launchctl.bootout(item.path, in: .system))
-                        case nil: break
-                        }
+                        let stopped = stopJob(before: item, withSudo: true)
                         let reset = resetPermissions(before: item)
                         let status = sudo(Sudo.moveCommand(from: item.path, to: destination))
                         if status == 0 && !Paths.exists(item.path) && Paths.exists(destination) {
@@ -250,6 +269,7 @@ public enum Remover {
                         } else {
                             failed(item, "sudo mv failed (exit \(status))", sudo: true)
                         }
+                        stopped.map(say)
                         reset.map(say)
                     }
                 } else {

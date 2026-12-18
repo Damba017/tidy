@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-18: every `launchctl bootout` is now logged (`bootout` line before the plist's own: exit status + launchctl's message; a daemon only its exit status) and shown under the plist (`stopped its launchd job`, or the exit status + launchctl's first line). 200 tests. His tests: a fixture plist and his real `uninstall google-chrome` (13 moved, no FAILED): both exit 5 = not loaded. Not committed or installed yet. Details: `docs/history.md`.
+
 2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
 2026-12-16 (night, last): phase 11 closed. Docs committed (`ed75fbd`: Obsidian and Chrome results, the helpers spec in `docs/goal.md`, phase 12 in `docs/plan.md`, Cleanup is now phase 13). Installed as **1.3.0** (his choice; phase 11's fixes), 178 tests, checked with `cmp` and `--version`, pushed.
@@ -24,7 +26,7 @@ No phase is planned after phase 12: phase 13 (Cleanup) only when he says the pro
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
-- `launchctl bootout` in the user domain ran for real (found 2026-12-16 in the log): taydic calls it before every plist it moves from `~/Library/LaunchAgents`, and it moved Google's (2026-11-02, 11-28, 12-12, and 12-16 via the helpers block); the result isn't logged, so whether a job was loaded is unknown. Never run for real yet: the system domain (with sudo). Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
+- `launchctl bootout` in the user domain ran for real (found 2026-12-16 in the log): taydic calls it before every plist it moves from `~/Library/LaunchAgents`, and it moved Google's (2026-11-02, 11-28, 12-12, and 12-16 via the helpers block). Since 2026-12-18 the result is logged; what each exit status means is still to be learned from a real run. Never run for real yet: the system domain (with sudo). Watch the first time. (`brew uninstall --cask` ran for real on 2026-11-02, Helium, and 2026-12-16, Vivaldi: worked.)
 
 ## Current state
 

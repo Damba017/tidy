@@ -38,11 +38,13 @@ final class Transcript {
         return sudoStatus
     }
 
+    var launchctlResult: (status: Int32, message: String) = (0, "")
+
     /// Stands in for launchctl: records the command and runs nothing.
-    func launchctl(_ arguments: [String]) -> Int32 {
+    func launchctl(_ arguments: [String]) -> (status: Int32, message: String) {
         launchctlCalls.append(arguments)
         events.append("launchctl " + arguments.joined(separator: " "))
-        return 0
+        return launchctlResult
     }
 
     var tccutilCalls: [[String]] = []
@@ -535,6 +537,106 @@ func run(_ plan: RemovalPlan, in fx: Fixture, _ t: Transcript, dryRun: Bool = fa
         "sudo -n /bin/mv -n -- \(plist) \(fx.home)/.Trash/com.example.daemon.plist",
     ])
     #expect(t.launchctlCalls.isEmpty)
+}
+
+/// The log's lines without their time stamp, split at the tabs.
+private func logLines(_ fx: Fixture) throws -> [[Substring]] {
+    try String(contentsOfFile: fx.log.path, encoding: .utf8).split(separator: "\n").map { Array($0.split(separator: "\t").dropFirst()) }
+}
+
+@Test func aStoppedAgentIsLoggedBeforeItsPlistAndShownUnderIt() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let plist = try fx.file("home/Library/LaunchAgents/com.example.agent.plist")
+    let t = Transcript()
+    t.answer = true
+
+    let result = run(RemovalPlan(paths: [plist], home: fx.home), in: fx, t)
+
+    #expect(result.moved == 1 && result.failed == 0)
+    let moved = try #require(t.lines.firstIndex(of: "    moved   com.example.agent.plist"))
+    #expect(t.lines[moved + 1] == "    stopped its launchd job")
+    let log = try logLines(fx)
+    #expect(log.count == 2)
+    #expect(log.first == ["bootout", "-", Substring(plist), "launchctl bootout gui/\(getuid()): exit 0", "sudo=no"])
+    #expect(log.last?.first == "moved")
+}
+
+@Test func aBootoutThatFailsIsLoggedAsItIsAndThePlistStillGoes() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let plist = try fx.file("home/Library/LaunchAgents/com.example.agent.plist")
+    let t = Transcript()
+    t.answer = true
+    t.launchctlResult = (5, "Boot-out failed: 5: Input/output error\nTry re-running the command as root for richer errors.")
+
+    let result = run(RemovalPlan(paths: [plist], home: fx.home), in: fx, t)
+
+    // Not a failure of the removal: a job that wasn't loaded fails too.
+    #expect(result.moved == 1 && result.failed == 0)
+    #expect(!t.lines.contains { $0.contains("stopped") })
+    let moved = try #require(t.lines.firstIndex(of: "    moved   com.example.agent.plist"))
+    // On screen only the first line; the log keeps the whole message.
+    #expect(t.lines[moved + 1] == "    launchctl bootout: exit 5 (Boot-out failed: 5: Input/output error)")
+    let log = try logLines(fx)
+    #expect(log.first == ["bootout", "-", Substring(plist),
+                          "launchctl bootout gui/\(getuid()): exit 5: Boot-out failed: 5: Input/output error\\n"
+                          + "Try re-running the command as root for richer errors.", "sudo=no"])
+    #expect(!log.contains { $0.first == "failed" })
+}
+
+@Test func aDaemonStoppedWithSudoIsLoggedWithItsExitStatus() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let plist = try fx.file("home/Library/LaunchDaemons/com.example.daemon.plist")
+    try fx.folder("home/.Trash")
+    let t = Transcript()
+    t.answer = true
+
+    _ = run(RemovalPlan(items: [.init(path: plist, size: 10, status: .sudo)], home: fx.home), in: fx, t)
+
+    // The fake sudo moves nothing, so the plist "fails"; what matters here is the bootout's line and log.
+    #expect(t.lines.contains("    stopped its launchd job"))
+    let log = try logLines(fx)
+    #expect(log.first == ["bootout", "-", Substring(plist), "sudo -n /bin/launchctl bootout system: exit 0", "sudo=yes"])
+}
+
+@Test func aDaemonWhoseBootoutFailsShowsItsExitStatus() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let plist = try fx.file("home/Library/LaunchDaemons/com.example.daemon.plist")
+    try fx.folder("home/.Trash")
+    let t = Transcript()
+    t.answer = true
+    // The fake sudo gives one status to every call; here only the bootout fails.
+    var statuses: [Int32] = [0, 3, 0]  // sudo -v, the bootout, mv
+    let sudo: ([String]) -> Int32 = { arguments in
+        _ = t.sudo(arguments)
+        return statuses.isEmpty ? 0 : statuses.removeFirst()
+    }
+
+    _ = Remover.run(
+        RemovalPlan(items: [.init(path: plist, size: 10, status: .sudo)], home: fx.home), dryRun: false,
+        say: t.say, ask: t.ask, choose: t.choose, log: fx.log, sudo: sudo, launchctl: t.launchctl,
+        tccutil: t.tccutil, trashItem: fx.trash)
+
+    #expect(t.lines.contains("    sudo launchctl bootout: exit 3"))
+    let log = try logLines(fx)
+    #expect(log.first == ["bootout", "-", Substring(plist), "sudo -n /bin/launchctl bootout system: exit 3", "sudo=yes"])
+}
+
+@Test func nothingIsLoggedForAPlistThatIsNoLaunchdJob() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let plist = try fx.file("home/Library/Preferences/com.example.agent.plist")
+    let t = Transcript()
+    t.answer = true
+
+    _ = run(RemovalPlan(paths: [plist], home: fx.home), in: fx, t)
+
+    #expect(t.launchctlCalls.isEmpty)
+    #expect(try !logLines(fx).contains { $0.first == "bootout" })
+    #expect(!t.lines.contains { $0.contains("launchd") })
 }
 
 @Test func nothingIsStoppedInADryRunOrWhenTheAnswerIsNo() throws {

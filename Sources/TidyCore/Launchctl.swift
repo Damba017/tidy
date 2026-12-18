@@ -22,15 +22,18 @@ public enum Launchctl {
         ["bootout", domain == .system ? "system" : "gui/\(getuid())", path]
     }
 
-    /// Runs /bin/launchctl quietly and returns its exit status. A job that isn't loaded just fails, which is fine.
-    public static func run(_ arguments: [String]) -> Int32 {
+    /// Runs /bin/launchctl and returns its exit status and what it said (stdout and stderr together, trimmed).
+    /// A job that isn't loaded just fails, which is fine: the status and message go to the log as they are.
+    public static func run(_ arguments: [String]) -> (status: Int32, message: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
         process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return -1 }
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do { try process.run() } catch { return (-1, "\(error)") }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return process.terminationStatus
+        return (process.terminationStatus, String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
