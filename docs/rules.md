@@ -75,6 +75,7 @@ Project-specific rules for tidy/taydic. The general rules (language, secrets, no
 - TUI checks: `python3 -I scripts/drive_tui.py COLS ROWS STEPS… -- .build/debug/taydic …` runs it in a pseudo-terminal and prints screens (cursor row marked `>>`). Only with `--dry-run` or on fixtures, answering `n`.
 - Don't scan Damba's whole home or disk from the agent (`junk large/dev/caches`, `disk` on `~`): it's slow, and macOS showed privacy pop-ups when the agent still ran from the Claude app (no Full Disk Access). Give him the commands to run in his own Terminal instead. Reading names in `~/Library` and Spotlight (`junk orphans`) is fine.
 - `taydic _plan PATH…` shows what taydic would do with any path, always as a dry run.
+- A fake home doesn't work for an end-to-end dry run: `Paths.home` is `NSHomeDirectory()`, which ignores `$HOME`, so `HOME=/tmp/tidy-test/… taydic uninstall … --dry-run` still searches his real `~/Library` (and brew, which does read `$HOME`, fills the fake home with its cache). Test new search rules on fixtures through the internal overloads that take `home` (found 2026-12-18, phase 15).
 - From the agent, `uninstall`/`leftovers` dry-runs are fine for apps without a sandbox container (AppCleaner, `mozilla`): they read names in the Library folders and measure what matched. Measuring another app's container made macOS ask for access when the agent ran from the Claude app; still give Damba those commands (the rule stands until he says otherwise).
 
 ## Stack, build and install
