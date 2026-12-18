@@ -67,28 +67,11 @@ Done: `Helpers.swift` (the programs inside an app by the same maker, like Chrome
 
 For later, only if he wants: an app's own folder inside a maker's folder for a non-brew install (a Chrome from a `.dmg` misses its profile `Application Support/Google/Chrome`); login items via `sfltool dumpbtm` (only after asking him). Left on purpose: `RLZ` and the empty maker folders (no `rmdir`), Chromium's `X/…code_sign_clone`.
 
-## Phase 13 — Bottles in Homebrew's cache (not started)
+## Phase 13 — Bottles in Homebrew's cache (done ✅ 2026-12-18)
 
-Planned 2026-12-18 (his yes). A formula's bottle stays in Homebrew's cache after `brew uninstall`, like a cask's download (phase 11). Offer it the same way.
+Done: `BrewDownload.formula` (a formula's bottle and manifest in Homebrew's cache folder, every version, rebuilt bottles too), offered at the end of the brew flow for a formula and in `leftovers` (cask and formula in one plan); a file shared with another link stays (compared by inode). His real `leftovers fastfetch` moved its 4 cache items. Installed as 2.1.0. Spec: `docs/goal.md` ("A formula's bottle"); the why, his choices and the real run: `docs/history.md`.
 
-- Model and effort: his choice at the start (phase 11 and 12: Opus 5.5, xhigh). Plan mode: not needed; the design is below.
-- One session. Read `Sources/TidyCore/BrewDownload.swift` (the cask version), `BrewFlow.offerDownload` and `Sources/tidy/LeftoversCommand.swift` first.
-
-**What a real bottle looks like** (his `brew upgrade` of 6 formulae, 2026-12-18; seen with `ls -la`, not guessed). Per formula, in the cache root `~/Library/Caches/Homebrew/` (not in a subfolder like a cask's `Cask/`), two relative links:
-- `fastfetch--2.73.0` → `downloads/c3fd…cd--fastfetch--2.73.0.arm64_golden_gate.bottle.tar.gz` (634 KB). The link has no extension (Homebrew's `symlink_location` takes it from the URL, a `ghcr.io/…/blobs/sha256:…` without one).
-- `fastfetch_bottle_manifest--2.73.0` → `downloads/7aa8…38--fastfetch-2.73.0.bottle_manifest.json` (16 KB). Note the single `-` between name and version in the file's name.
-- The hash is 64 hex digits. Versions may carry a revision: `ffmpeg--9.1_1`. Names may carry `@` (`python@3.14`).
-- Also new in the root: `linkage.json` (49 KB), brew's own cache for all formulae: never offered.
-- `brew upgrade`'s own cleanup kept the new bottles (it removed only the old kegs in `Cellar`). `brew uninstall fastfetch` (via taydic, same day) kept all four (both links and both files): **the real test case**, as fastfetch is no longer installed. The other 5 (ffmpeg, jpeg-turbo, uv, x265, yt-dlp) are still installed, so their bottles only show in a dry run.
-
-**Steps**
-1. `BrewDownload.formula(_ name:home:)`: in the cache root, the links named exactly `<name>--<version>` (bottle) and `<name>_bottle_manifest--<version>` (manifest), every version found, and the files they point to. A file only when it's a regular file straight inside `downloads/`, its name is `<64 hex>--<name>--<version>.<…>.bottle.tar.gz` or `<64 hex>--<name>-<version>.bottle_manifest.json` (same name and version as its link), and no other link (in the root or in `Cask/`) points to it. A root link that isn't recognised that way is left out, link and file (source downloads `<name>--<version>.tar.gz`, `--git` folders and the like: not in this phase). A cask's other links in the root count as "theirs" too, and the cask version counts the root's links as "theirs". Reads only.
-2. Offer it like the cask's download, through the safety core, with a `y/N` of its own, bottle and manifest together ("Homebrew's download of fastfetch, asked separately (…)"): at the end of the brew flow for a formula (after `brew uninstall`, after the leftovers; not after a No or a failed uninstall), and in `taydic leftovers <name>` (cask and formula of that name in one plan). In a dry run: shown, nothing moved.
-3. Tests on fixtures that copy this layout exactly (names only), including: another formula whose name starts the same (`uv` vs `uv-tool`), a file shared with another link, a link pointing outside `downloads/`, a source download link, `linkage.json`, a revision version, a `@` name.
-4. Docs: `docs/goal.md` (the brew flow and `leftovers`: drop "Casks only"), the code comment in `BrewDownload.swift`, `README.md` if it says casks only.
-5. His tests: `.build/release/taydic leftovers fastfetch --dry-run` (expect the 4 cache items, plus `~/.config/fastfetch`, which he said N to), `.build/release/taydic uninstall uv --dry-run` (an installed one: its bottle shown at the end). Then for real when he wants: `leftovers fastfetch`.
-
-Not in this phase: `brew uninstall` also autoremoves dependencies nothing else needs (it removed `yyjson` with fastfetch); taydic doesn't mention them or search their leftovers (open issue in `docs/progress.md`).
+Not in it, on purpose: source downloads (`<name>--<version>.tar.gz`) and `--git` checkouts; the dependencies `brew uninstall` autoremoves (open issue in `docs/progress.md`).
 
 ## Phase 14 — Cleanup (not started)
 

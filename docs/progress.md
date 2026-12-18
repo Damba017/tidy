@@ -4,9 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-18 (later): phase 13 built and committed (`aa3ea61`). `BrewDownload.formula`: a formula's bottle and manifest in Homebrew's cache folder (two links per version + their files in `downloads/`; rebuilt bottles `.bottle.1.tar.gz` too, his choice, from Homebrew's `bottle.rb`). Offered at the end of the brew flow for a formula, and in `leftovers` (cask and formula in one plan); a shared file is now compared by inode. 207 tests. Dry-runs `leftovers fastfetch` and `uninstall uv` OK; the real `leftovers fastfetch` (by the agent, his exception, `scripts/answer_once.py`): 4 moved, config kept.
-
-2026-12-18: every `launchctl bootout` is now logged and shown under the plist (exit status + launchctl's first line; the log has the whole message). His tests: a fixture plist and his real `uninstall google-chrome`: both exit 5 = not loaded. 200 tests. Committed (`5f10d35`), not installed or pushed yet. Then his `brew upgrade` (6 bottles in the cache) and `uninstall fastfetch` (brew kept its bottle: the test case for phase 13). Details: `docs/history.md`, `docs/plan.md` phase 13.
+2026-12-18 (evening): phase 13 closed, with the `launchctl bootout` logging before it (`5f10d35`). A formula's bottle and manifest in Homebrew's cache are offered like a cask's download (brew flow and `leftovers`). His dry-runs `leftovers fastfetch` and `uninstall uv`; the real `leftovers fastfetch` was run by the agent as his exception (`scripts/answer_once.py`, after his yes to the exact list): 4 moved, config kept. Local commits need no OK any more (his choice). Installed as **2.1.0**, 207 tests, checked with `cmp` and `--version`. Pushed up to `e856cd6`; the docs commits after it are local. Details: `docs/history.md`.
 
 2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
@@ -20,7 +18,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 13: committed and pushed (`aa3ea61`, `e856cd6`, with `5f10d35`); not installed yet (2.0.0 is; 2.1.0 proposed): install when he says, then close the phase (`5f10d35` isn't installed or pushed either). Phase 14 (Cleanup) only when he says the project is finished or abandoned.
+No phase is planned after 13: he'll say what he wants of the open issues below. Phase 14 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -32,7 +30,7 @@ Phase 13: committed and pushed (`aa3ea61`, `e856cd6`, with `5f10d35`); not insta
 
 ## Current state
 
-taydic **2.0.0** (1.3.0 plus the files of an app's helpers and the other-app rule fix) is installed as `~/.local/bin/taydic` (in his PATH). 195 tests. His Terminal has Full Disk Access since 2026-10-19; the Claude app doesn't.
+taydic **2.1.0** (2.0.0 plus the `launchctl bootout` logging and a formula's bottle) is installed as `~/.local/bin/taydic` (in his PATH). 207 tests. His Terminal has Full Disk Access since 2026-10-19; the Claude app doesn't.
 
 ## Finished phases (one line each)
 
@@ -42,3 +40,4 @@ taydic **2.0.0** (1.3.0 plus the files of an app's helpers and the other-app rul
 - 10: Roblox-test fixes (`~/Library` and temp/cache folders as strict locations, bundle ID prefix, privacy reset), orphans in the cache folder; installed as 1.0.0 and 1.1.0.
 - 11: test lab (2026-12-12 to 12-16): `scripts/snap.sh` (read-only snapshots, reviewed by an independent agent) and `scripts/report.sh`; CotEditor, Vivaldi, Obsidian and Chrome measured. Fixes: recent-documents lists, dotfiles outside `~/Library`, a cask's download. Obsidian then scored 8 of 8. Chrome's updater → phase 12. Installed as 1.3.0. Details: `docs/history.md`.
 - 12: helpers inside the app (2026-12-16): `Helpers.swift` (Chrome's GoogleUpdater and the like, same maker only, unticked, own block), a fix of the other-app rule (Claude Code URL Handler vs Claude.app); his real Chrome uninstall left only what's left on purpose. Installed as 2.0.0. Details: `docs/history.md`.
+- 13: bottles of formulae (2026-12-18): `BrewDownload.formula` (bottle + manifest per version, rebuilt ones too), in the brew flow and `leftovers`; before it the `launchctl bootout` logging; his real `leftovers fastfetch` (by the agent, his exception). Installed as 2.1.0. Details: `docs/history.md`.
