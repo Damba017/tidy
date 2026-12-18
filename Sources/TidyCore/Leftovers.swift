@@ -70,13 +70,56 @@ public enum Leftovers {
     /// `Helpers`): `notes` names each one's helper, `kept` says what of theirs stayed and why. Reads only.
     public static func find(for app: App) -> (leftovers: [Leftover], notes: [String: String], kept: [String]) {
         let others = otherApps(than: app)
-        let own = merge(find(bundleID: app.bundleID, names: app.names, home: Paths.home, temp: Paths.userTempFolders, others: others)
-            + pkgLeftovers(for: app, others: others)
-            + dotfileMatches(names: app.names, home: Paths.home, toolFolders: macOSToolFolders, others: others))
-        let helpers = Helpers.files(Helpers.inside(app), of: app, home: Paths.home, temp: Paths.userTempFolders,
-                                    others: others, processes: RunningApps.processPaths())
+        return find(for: app, home: Paths.home, temp: Paths.userTempFolders, toolFolders: macOSToolFolders, others: others,
+                    pkg: pkgLeftovers(for: app, others: others), processes: RunningApps.processPaths())
+    }
+
+    /// `find(for:)` with everything it reads from this Mac given: the home folder, the temp folders, macOS's tool
+    /// folders, the other apps, what the app's .pkg receipts name (`pkg`) and the running programs (`processes`).
+    static func find(for app: App, home: String, temp: [String], toolFolders: [String], others: [App], pkg: [Leftover],
+                     processes: [String]) -> (leftovers: [Leftover], notes: [String: String], kept: [String]) {
+        let own = merge(find(bundleID: app.bundleID, names: app.names, home: home, temp: temp, others: others)
+            + pkg
+            + dotfileMatches(names: app.names, home: home, toolFolders: toolFolders, others: others)
+            + inMakersFolder(bundleID: app.bundleID, names: app.names, home: home, others: others))
+        let helpers = Helpers.files(Helpers.inside(app), of: app, home: home, temp: temp, others: others, processes: processes)
         let all = helpers.added(to: own)
         return (all.leftovers, all.notes, helpers.kept)
+    }
+
+    /// What's named exactly after the app with `bundleID` (one of `names`, or the bundle ID itself, case ignored)
+    /// in its maker's folder: a real folder named after the second part of the bundle ID (Google for
+    /// com.google.Chrome, case ignored) directly in ~/Library or in one of the Library locations:
+    /// Application Support/Google/Chrome, Chrome's profile. Labelled `.bundleID` or `.name`. Never the maker's
+    /// folder itself or the rest in it (Google/GoogleUpdater, Google/RLZ, Google/Chrome Canary): other things may
+    /// live there. Not for a maker's name that's short, generic or one of macOS's own ~/Library folders, not for
+    /// Apple's names, and not what another app claims (as in `find`). Nothing without a bundle ID of three parts
+    /// or more. Reads only.
+    static func inMakersFolder(bundleID: String?, names: [String], home: String, others: [App]) -> [Leftover] {
+        guard let bundleID else { return [] }
+        let id = bundleID.lowercased()
+        let parts = id.split(separator: ".")
+        guard parts.count >= 3 else { return [] }
+        let maker = String(parts[1])
+        guard !usableNames([maker]).isEmpty, !macOSFolderNames.contains(maker) else { return [] }
+        let names = usableNames(names)
+        let theirIDs = others.compactMap(\.bundleID)
+        let theirNames = usableNames(others.flatMap(\.names))
+        var found: [Leftover] = []
+        for location in [home + "/Library"] + libraryLocations(home: home) {
+            for folder in AppFinder.contents(of: location) where folder.lowercased() == maker {
+                let makers = location + "/" + folder
+                guard AppFinder.isRealFolder(makers) else { continue }
+                for entry in AppFinder.contents(of: makers) {
+                    let lower = entry.lowercased()
+                    guard lower == id || names.contains(lower), !lower.contains("com.apple.") else { continue }
+                    let match: Leftover.Match = lower == id ? .bundleID : .name
+                    if othersClaim(entry, match: match, ownID: bundleID, theirIDs: theirIDs, theirNames: theirNames) { continue }
+                    found.append(Leftover(path: makers + "/" + entry, match: match))
+                }
+            }
+        }
+        return found
     }
 
     /// The Library and temp leftovers for something with this bundle ID (if any) and these names.

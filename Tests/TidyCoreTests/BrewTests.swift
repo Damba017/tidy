@@ -943,6 +943,24 @@ private func caskWithHelper(_ fx: Fixture) throws -> Candidate {
     #expect(!kept.lines.contains { $0.hasPrefix("Files of the app's helpers") })
 }
 
+@Test func aCasksAppFolderInItsMakersFolderIsASureLeftover() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let own = try fx.folder("home/Library/Application Support/Example/TidyTest")  // Example for com.example.tidytest
+    let theirs = try fx.folder("home/Library/Application Support/Example/RLZ")
+    let t = Transcript()
+    t.answers = [true, false, true]  // uninstall: yes, --zap: no, leftovers: yes
+
+    #expect(flow(tidyTestCask(fx), in: fx, t, FakeBrew()))
+
+    // On the one y/N for the sure items, not asked separately; the maker's folder and the rest in it stay.
+    #expect(t.lines.contains { $0.hasSuffix("  TidyTest") })
+    #expect(t.questions.last?.hasPrefix("Move 1 item, ") == true)
+    #expect(!Paths.exists(own))
+    #expect(Paths.exists(theirs))
+    #expect(fx.trashed() == ["TidyTest"])
+}
+
 // MARK: - What brew autoremoves with a package
 
 /// What `brew uninstall --dry-run ffmpeg` printed (Homebrew 7.0.21, 2026-12-18), its list of files shortened.

@@ -112,7 +112,8 @@ public enum BrewFlow {
         let own = Leftovers.merge(
             (macOSTool == nil ? dotfiles : [])
                 + Leftovers.find(bundleID: candidate.app?.bundleID, names: candidate.names, home: home, temp: temp, others: others)
-                + Leftovers.dotfileMatches(names: candidate.names, home: home, toolFolders: toolFolders, others: others))
+                + Leftovers.dotfileMatches(names: candidate.names, home: home, toolFolders: toolFolders, others: others)
+                + Leftovers.inMakersFolder(bundleID: candidate.app?.bundleID, names: candidate.names, home: home, others: others))
         // What the zap list adds: only what taydic's own search didn't find.
         let found = Set(own.map { Paths.normalize($0.path) })
         let fromZap = ZapList.leftovers(zapList ?? [], bundleID: candidate.app?.bundleID, names: candidate.names,

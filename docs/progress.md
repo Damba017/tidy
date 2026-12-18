@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-18 (late night): phase 15 built, not installed. `uninstall` (and the brew flow, for a cask's app) also offers the app's folder in its maker's folder (`Application Support/Google/Chrome` for `com.google.Chrome`), ticked as `name`/`bundle ID`; `Leftovers.inMakersFolder`, which the helpers now use too. His answers are in `docs/plan.md`. 219 tests (the 213 earlier ones left as they were). Dry-runs by the agent of his 7 apps without a container, with 2.2.0 and with the new build: the same (none of his apps has a folder in its maker's folder). Committed locally.
+
 2026-12-18 (night): phase 14 closed. Before the brew question taydic names what brew will autoremove; afterwards their exact dotfiles (one separate block) and bottles (one `y/N`). `sqlite` → `sqlite3` and `cups` → `lpoptions` count as macOS's own tools. His dry-runs (run by the agent on his request): ffmpeg and yt-dlp, fine. 213 tests. Installed as **2.2.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
 2026-12-18 (evening): phase 13 closed, with the `launchctl bootout` logging before it (`5f10d35`). A formula's bottle and manifest in Homebrew's cache are offered like a cask's download (brew flow and `leftovers`). His dry-runs `leftovers fastfetch` and `uninstall uv`; the real `leftovers fastfetch` was run by the agent as his exception (`scripts/answer_once.py`, after his yes to the exact list): 4 moved, config kept. Local commits need no OK any more (his choice). Installed as **2.1.0**, 207 tests, checked with `cmp` and `--version`. Pushed up to `e856cd6`; the docs commits after it are local. Details: `docs/history.md`.
@@ -20,7 +22,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 15 (an app's folder inside its maker's folder), planned in `docs/plan.md`: it starts with its questions for him. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
+Phase 15: his dry-runs (see the agent's message), then close it; version, install and push only when he says so. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -30,7 +32,7 @@ Phase 15 (an app's folder inside its maker's folder), planned in `docs/plan.md`:
 
 ## Current state
 
-taydic **2.2.0** (2.1.0 plus what brew autoremoves: named beforehand, their dotfiles and bottles offered afterwards) is installed as `~/.local/bin/taydic` (in his PATH). 207 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.2.0** (2.1.0 plus what brew autoremoves: named beforehand, their dotfiles and bottles offered afterwards) is installed as `~/.local/bin/taydic` (in his PATH). In the repo: phase 15 on top, 219 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 

@@ -145,37 +145,12 @@ public enum Helpers {
         return id == own || id.hasPrefix(own + ".")
     }
 
-    /// What's named exactly after `helper` (one of its names, or its bundle ID) in its maker's folder: a real
-    /// folder named after the second part of its bundle ID (Google for com.google.GoogleUpdater, case ignored)
-    /// directly in ~/Library or in one of the Library locations: Application Support/Google/GoogleUpdater,
-    /// ~/Library/Google/GoogleSoftwareUpdate. Never the maker's folder itself or the rest in it (Google/RLZ):
-    /// other things may live there. Not for a maker's name that's short, generic or one of macOS's own
-    /// ~/Library folders, and not what another app claims (as in `Leftovers.find`).
+    /// What's named exactly after `helper` (one of its names, or its bundle ID) in its maker's folder, as for an
+    /// app (see `Leftovers.inMakersFolder`): Application Support/Google/GoogleUpdater,
+    /// ~/Library/Google/GoogleSoftwareUpdate. Labelled `.helper`.
     static func inMakersFolder(_ helper: Helper, home: String, others: [App]) -> [Leftover] {
-        let parts = helper.bundleID.lowercased().split(separator: ".")
-        guard parts.count >= 3 else { return [] }
-        let maker = String(parts[1])
-        guard !Leftovers.usableNames([maker]).isEmpty, !Leftovers.macOSFolderNames.contains(maker) else { return [] }
-        let id = helper.bundleID.lowercased()
-        let names = Leftovers.usableNames(helper.names)
-        let theirIDs = others.compactMap(\.bundleID)
-        let theirNames = Leftovers.usableNames(others.flatMap(\.names))
-        var found: [Leftover] = []
-        for location in [home + "/Library"] + Leftovers.libraryLocations(home: home) {
-            for folder in AppFinder.contents(of: location) where folder.lowercased() == maker {
-                let makers = location + "/" + folder
-                guard AppFinder.isRealFolder(makers) else { continue }
-                for entry in AppFinder.contents(of: makers) {
-                    let lower = entry.lowercased()
-                    guard lower == id || names.contains(lower), !lower.contains("com.apple.") else { continue }
-                    let match: Leftover.Match = lower == id ? .bundleID : .name
-                    if Leftovers.othersClaim(entry, match: match, ownID: helper.bundleID, theirIDs: theirIDs,
-                                             theirNames: theirNames) { continue }
-                    found.append(Leftover(path: makers + "/" + entry, match: .helper))
-                }
-            }
-        }
-        return found
+        Leftovers.inMakersFolder(bundleID: helper.bundleID, names: helper.names, home: home, others: others)
+            .map { Leftover(path: $0.path, match: .helper) }
     }
 
     /// "A", "A and B", "A, B and C"
