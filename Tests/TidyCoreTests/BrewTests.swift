@@ -282,6 +282,37 @@ private func flow(_ candidate: Candidate, in fx: Fixture, _ t: Transcript, _ bre
     #expect(Leftovers.macOSTool("vim", in: Leftovers.macOSToolFolders) == "/usr/bin/vim")
     #expect(Leftovers.macOSTool("fastfetch", in: Leftovers.macOSToolFolders) == nil)
     #expect(Leftovers.macOSTool("../bin/zsh", in: Leftovers.macOSToolFolders) == nil)
+    // A tool that goes by another name on macOS but reads the same dotfiles.
+    #expect(Leftovers.macOSTool("sqlite", in: Leftovers.macOSToolFolders) == "/usr/bin/sqlite3")
+    #expect(Leftovers.macOSTool("cups", in: Leftovers.macOSToolFolders) == "/usr/bin/lpoptions")
+}
+
+@Test func dotfilesOfAToolMacOSHasUnderAnotherNameStay() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    try fx.file("bin/sqlite3")
+    try fx.file("bin/lpoptions")
+    #expect(Leftovers.macOSTool("SQLite", in: [fx.root + "/bin"]) == fx.root + "/bin/sqlite3")
+    #expect(Leftovers.macOSTool("sqlite3", in: [fx.root + "/bin"]) == fx.root + "/bin/sqlite3")
+    #expect(Leftovers.macOSTool("sqlite", in: [fx.root + "/nothing"]) == nil)
+    let sqliterc = try fx.file("home/.sqliterc")
+    let history = try fx.file("home/.sqlite_history")
+    let cups = try fx.file("home/.cups/lpoptions")
+    let brew = FakeBrew()
+    brew.answers["uninstall --dry-run sqlite"] = "==> Would autoremove 1 unneeded formula:\ncups\n"
+    brew.answers["list --formula"] = "cups\nsqlite\n"
+    brew.onRun = { brew.answers["list --formula"] = "" }
+    let t = Transcript()
+    t.answer = true
+
+    #expect(flow(formula("sqlite"), in: fx, t, brew))
+
+    // The package itself, and a dependency brew removed with it.
+    #expect(t.lines.contains("Kept \(sqliterc): macOS's own sqlite (\(fx.root)/bin/sqlite3) uses it too."))
+    #expect(t.lines.contains("Kept \(fx.home)/.cups: macOS's own cups (\(fx.root)/bin/lpoptions) uses it too."))
+    #expect(!t.lines.contains { $0.hasPrefix("Dotfiles") })
+    #expect(t.questions == ["Uninstall sqlite (via brew)?"])
+    #expect([sqliterc, history, cups].allSatisfy(Paths.exists))
 }
 
 @Test func failedBrewUninstallLeavesTheLeftoversAlone() throws {

@@ -255,11 +255,17 @@ public enum Leftovers {
     /// Where macOS keeps its own command-line tools.
     public static let macOSToolFolders = ["/bin", "/usr/bin", "/usr/sbin"]
 
-    /// macOS's own tool called `name` (/bin/zsh, /usr/bin/vim), if there is one. It reads the same
-    /// dotfiles as the Homebrew one, so those aren't leftovers.
+    /// Formulae whose macOS tool goes by another name but reads the same dotfiles: sqlite → sqlite3 (`~/.sqliterc`,
+    /// `man sqlite3`), cups → lpoptions (`~/.cups/lpoptions`, `man lpoptions`). The only two found when all of
+    /// Homebrew's formula names were held against the dotfiles macOS's tools read (2026-12-18, his choice).
+    static let macOSToolAliases = ["sqlite": "sqlite3", "cups": "lpoptions"]
+
+    /// macOS's own tool called `name` (/bin/zsh, /usr/bin/vim), or its alias above (/usr/bin/sqlite3 for sqlite),
+    /// if there is one. It reads the same dotfiles as the Homebrew one, so those aren't leftovers.
     public static func macOSTool(_ name: String, in folders: [String]) -> String? {
         guard !name.isEmpty, !name.contains("/") else { return nil }
-        return folders.map { $0 + "/" + name }.first(where: Paths.exists)
+        let tools = [name] + [macOSToolAliases[name.lowercased()]].compactMap { $0 }
+        return tools.flatMap { tool in folders.map { $0 + "/" + tool } }.first(where: Paths.exists)
     }
 
     /// How `entry` (a file or folder name) relates to the app, if at all.

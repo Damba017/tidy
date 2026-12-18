@@ -73,27 +73,9 @@ Done: `BrewDownload.formula` (a formula's bottle and manifest in Homebrew's cach
 
 Not in it, on purpose: source downloads (`<name>--<version>.tar.gz`) and `--git` checkouts; the dependencies `brew uninstall` autoremoves (open issue in `docs/progress.md`).
 
-## Phase 14 — Dependencies brew autoremoves (built 2026-12-18; his dry-runs next)
+## Phase 14 — Dependencies brew autoremoves (done ✅ 2026-12-18)
 
-Planned 2026-12-18 (his yes: "that has to be done too, as a phase of its own"). `brew uninstall` also removes formulae nothing needs any more (`yyjson` went with fastfetch); taydic doesn't say so beforehand, and doesn't offer their leftovers or bottles.
-
-- Model and effort: his choice at the start. Plan mode: not needed once the questions below are answered.
-- Read first: `Sources/TidyCore/BrewFlow.swift`, `Brew.swift`, `BrewDownload.swift`.
-
-**What brew does** (read in Homebrew's own code, 2026-12-18: `cmd/uninstall.rb`, `Cleanup.autoremove` in `cleanup.rb`; not tried yet):
-- After every `brew uninstall` (formula **and** cask), unless `HOMEBREW_NO_AUTOREMOVE` is set, brew removes **every** formula that was installed as a dependency and that nothing installed needs any more, also ones that were already unneeded before this uninstall. It prints `==> Autoremoving N unneeded formulae:` and the names.
-- `brew uninstall --dry-run <name>` (`-n`) shows `==> Would autoremove N unneeded formulae:` and the names, and removes nothing (to check first that it really writes nothing, e.g. with `ls -la` of `/opt/homebrew/Cellar` and `var/homebrew` before and after, before using it as a read-only query).
-
-**His answers (2026-12-18; model: Opus 5.5, his choice):**
-1. Say it before the "Uninstall … (via brew)?" question ("brew will also remove: yyjson"), from `brew uninstall --dry-run`; also in taydic's own `--dry-run`.
-2. Always let brew remove them: no way to keep them ("the last thing I want is to keep them by accident and then fish them out").
-3. Per removed formula: its bottles (`BrewDownload.formula`) and its exact dotfiles only (`Leftovers.dotfiles(for:)`: `~/.config/<name>`, `~/.cache/<name>`, `~/.local/share/<name>`, `~/.local/state/<name>`, `~/.<name>`, `~/.<name>rc`); no `~/Library` search, no fuzzy (short, generic names). What macOS's own tool of that name uses stays, as it does now ("important: keep it exactly as it is"). After the package's own leftovers and download: one plan with all their dotfiles as a doubtful block (`y = all · o = one by one · N = none`), then one `y/N` for all their bottles. Not per formula (too many with ffmpeg). `--dry-run` shows both lists, without asking.
-4. What was really removed: `brew list --formula` before and after (not brew's wording).
-5. Formulae that were already unneeded before (brew autoremoves them too): treated the same.
-
-**The read-only check** (2026-12-18, his OK): `brew uninstall --dry-run ffmpeg` printed `Would uninstall ffmpeg 9.1_1`, its files, then `==> Would autoremove 11 unneeded formulae:` and one name per line (dav1d … x265), exit 0, nothing on stderr. `ls -laT` before/after of `Cellar`, `var/homebrew`, `var/homebrew/linked`, `bin`, `opt`, `~/Library/Caches/Homebrew`: only change, two new empty lock files in `/opt/homebrew/var/homebrew/locks` (`ffmpeg.formula.lock`, `ffmpeg@9.formula.lock`; 108 such files from earlier brew commands were there already).
-
-**Then:** code, tests on fixtures (`FakeBrew` gives the dry-run output and the list before/after), docs (`docs/goal.md` brew flow, `README.md`), his dry-runs.
+Done: before the "Uninstall … (via brew)?" question (and in `--dry-run`) taydic names the formulae brew will autoremove, from `brew uninstall --dry-run`; afterwards what really went (`brew list --formula` before/after, no Cellar folder left) gets its exact dotfiles in one block asked separately and its bottles in one `y/N`. macOS's own tools: `sqlite` → `sqlite3` and `cups` → `lpoptions` added. Installed as 2.2.0. Spec: `docs/goal.md` ("What brew autoremoves"); his answers and the read-only check: `docs/history.md`.
 
 ## Phase 15 — An app's folder inside its maker's folder (not started)
 

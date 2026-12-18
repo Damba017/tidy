@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-18 (night): phase 14 built (model Opus 5.5, his choice). His answers and the read-only check of `brew uninstall --dry-run ffmpeg` (only empty lock files, his OK) are in `docs/plan.md`. Before the question taydic names what brew will autoremove (from brew's dry run); afterwards (`brew list` before/after, Cellar folder gone) it offers their exact dotfiles in one separate block and their bottles in one `y/N`. 212 tests. Agent's `uninstall --dry-run ffmpeg`: 11 named, x265's bottle offered, Trash untouched. Not committed yet.
+2026-12-18 (night): phase 14 closed. Before the brew question taydic names what brew will autoremove; afterwards their exact dotfiles (one separate block) and bottles (one `y/N`). `sqlite` → `sqlite3` and `cups` → `lpoptions` count as macOS's own tools. His dry-runs (run by the agent on his request): ffmpeg and yt-dlp, fine. 213 tests. Installed as **2.2.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
 2026-12-18 (evening): phase 13 closed, with the `launchctl bootout` logging before it (`5f10d35`). A formula's bottle and manifest in Homebrew's cache are offered like a cask's download (brew flow and `leftovers`). His dry-runs `leftovers fastfetch` and `uninstall uv`; the real `leftovers fastfetch` was run by the agent as his exception (`scripts/answer_once.py`, after his yes to the exact list): 4 moved, config kept. Local commits need no OK any more (his choice). Installed as **2.1.0**, 207 tests, checked with `cmp` and `--version`. Pushed up to `e856cd6`; the docs commits after it are local. Details: `docs/history.md`.
 
@@ -20,11 +20,9 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 14: his dry-runs (`uninstall --dry-run ffmpeg`), then commit, and push/install when he says so. Then phase 15 (an app's folder inside its maker's folder): both planned in `docs/plan.md`; each starts with its questions for him. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
+Phase 15 (an app's folder inside its maker's folder), planned in `docs/plan.md`: it starts with its questions for him. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
-
-- `brew uninstall` also autoremoves dependencies nothing else needs (`yyjson` went with fastfetch, 2026-12-18): phase 14, built; waits for his dry-runs.
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
@@ -32,7 +30,7 @@ Phase 14: his dry-runs (`uninstall --dry-run ffmpeg`), then commit, and push/ins
 
 ## Current state
 
-taydic **2.1.0** (2.0.0 plus the `launchctl bootout` logging and a formula's bottle) is installed as `~/.local/bin/taydic` (in his PATH). 207 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.2.0** (2.1.0 plus what brew autoremoves: named beforehand, their dotfiles and bottles offered afterwards) is installed as `~/.local/bin/taydic` (in his PATH). 207 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 
@@ -43,3 +41,4 @@ taydic **2.1.0** (2.0.0 plus the `launchctl bootout` logging and a formula's bot
 - 11: test lab (2026-12-12 to 12-16): `scripts/snap.sh` (read-only snapshots, reviewed by an independent agent) and `scripts/report.sh`; CotEditor, Vivaldi, Obsidian and Chrome measured. Fixes: recent-documents lists, dotfiles outside `~/Library`, a cask's download. Obsidian then scored 8 of 8. Chrome's updater → phase 12. Installed as 1.3.0. Details: `docs/history.md`.
 - 12: helpers inside the app (2026-12-16): `Helpers.swift` (Chrome's GoogleUpdater and the like, same maker only, unticked, own block), a fix of the other-app rule (Claude Code URL Handler vs Claude.app); his real Chrome uninstall left only what's left on purpose. Installed as 2.0.0. Details: `docs/history.md`.
 - 13: bottles of formulae (2026-12-18): `BrewDownload.formula` (bottle + manifest per version, rebuilt ones too), in the brew flow and `leftovers`; before it the `launchctl bootout` logging; his real `leftovers fastfetch` (by the agent, his exception). Installed as 2.1.0. Details: `docs/history.md`.
+- 14: what brew autoremoves (2026-12-18): named before the brew question (`brew uninstall --dry-run`), afterwards their exact dotfiles and bottles offered (`brew list` before/after + Cellar check); `sqlite`/`cups` as macOS's own tools. Installed as 2.2.0. Details: `docs/history.md`.
