@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-18 (night): phase 14 built (model Opus 5.5, his choice). His answers and the read-only check of `brew uninstall --dry-run ffmpeg` (only empty lock files, his OK) are in `docs/plan.md`. Before the question taydic names what brew will autoremove (from brew's dry run); afterwards (`brew list` before/after, Cellar folder gone) it offers their exact dotfiles in one separate block and their bottles in one `y/N`. 212 tests. Agent's `uninstall --dry-run ffmpeg`: 11 named, x265's bottle offered, Trash untouched. Not committed yet.
+
 2026-12-18 (evening): phase 13 closed, with the `launchctl bootout` logging before it (`5f10d35`). A formula's bottle and manifest in Homebrew's cache are offered like a cask's download (brew flow and `leftovers`). His dry-runs `leftovers fastfetch` and `uninstall uv`; the real `leftovers fastfetch` was run by the agent as his exception (`scripts/answer_once.py`, after his yes to the exact list): 4 moved, config kept. Local commits need no OK any more (his choice). Installed as **2.1.0**, 207 tests, checked with `cmp` and `--version`. Pushed up to `e856cd6`; the docs commits after it are local. Details: `docs/history.md`.
 
 2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
@@ -18,11 +20,11 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 14 (dependencies brew autoremoves), then phase 15 (an app's folder inside its maker's folder): both planned in `docs/plan.md`; each starts with its questions for him. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
+Phase 14: his dry-runs (`uninstall --dry-run ffmpeg`), then commit, and push/install when he says so. Then phase 15 (an app's folder inside its maker's folder): both planned in `docs/plan.md`; each starts with its questions for him. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
-- `brew uninstall` also autoremoves dependencies nothing else needs (`yyjson` went with fastfetch, 2026-12-18): now phase 14.
+- `brew uninstall` also autoremoves dependencies nothing else needs (`yyjson` went with fastfetch, 2026-12-18): phase 14, built; waits for his dry-runs.
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.

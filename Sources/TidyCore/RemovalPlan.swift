@@ -51,6 +51,13 @@ public struct RemovalPlan: Sendable {
                      why: "outside ~/Library, named after the app; another program may use them too", notes: [:])
         }
 
+        /// The exact dotfiles (`~/.config/<name>`, …) of the formulae brew autoremoves with a package (see `BrewFlow`).
+        public static func autoremoved(_ paths: [String]) -> Doubtful {
+            Doubtful(paths: paths, one: "dotfile", many: "dotfiles",
+                     why: "named exactly after a formula brew removes as unneeded; another program may use them too",
+                     notes: [:])
+        }
+
         /// Files named after a program inside the app, like its updater (see `Helpers`); `notes` holds each one's
         /// helper. Another app of the same maker may use them too.
         public static func helpers(_ notes: [String: String]) -> Doubtful {

@@ -2,7 +2,9 @@ import Foundation
 
 /// The Homebrew part of `taydic uninstall`, one package at a time: warn about dependents, ask,
 /// `brew uninstall` (brew owns that step), then the leftovers through the safety core, and at the end
-/// the download brew keeps in its cache (a cask's, or a formula's bottle), with a question of its own.
+/// the download brew keeps in its cache (a cask's, or a formula's bottle), with a question of its own. What
+/// brew autoremoves with it (formulae installed as dependencies that nothing needs any more) is named before
+/// the question; their exact dotfiles and bottles are offered last, each with a question of their own.
 public enum BrewFlow {
     /// True when the package was uninstalled, or would be in a dry run.
     public static func run(
@@ -14,7 +16,7 @@ public enum BrewFlow {
     ) -> Bool {
         run(candidate, dryRun: dryRun, say: say, ask: ask, home: Paths.home, temp: Paths.userTempFolders,
             toolFolders: Leftovers.macOSToolFolders, others: Leftovers.otherApps(than: candidate.app),
-            processes: RunningApps.processPaths(), query: Brew.query, brew: Brew.run,
+            processes: RunningApps.processPaths(), cellar: Brew.cellar, query: Brew.query, brew: Brew.run,
             remove: { plan in _ = Remover.run(plan, dryRun: dryRun, say: say, ask: ask, choose: choose) })
     }
 
@@ -29,6 +31,7 @@ public enum BrewFlow {
         toolFolders: [String],
         others: [App],
         processes: [String],
+        cellar: String,
         query: ([String]) -> String,
         brew: ([String]) -> Int32,
         remove: (RemovalPlan) -> Void
@@ -42,6 +45,14 @@ public enum BrewFlow {
                     + "so brew will likely refuse to uninstall it.")
             }
         }
+        // What brew's autoremove takes along, from brew's own dry run (it removes nothing).
+        let wouldGo = Brew.autoremoveNames(query(Brew.dryRunArguments(package)))
+        if !wouldGo.isEmpty {
+            say("brew \(dryRun ? "would" : "will") also remove what was installed as a dependency and nothing needs any more "
+                + "(\(wouldGo.count) \(wouldGo.count == 1 ? "formula" : "formulae")): \(wouldGo.joined(separator: ", ")).")
+        }
+        // The formulae it really removed: in a dry run what it would remove, otherwise `brew list` before and after.
+        var autoremoved = wouldGo.map { ($0 as NSString).lastPathComponent }
 
         // The helpers inside the cask's app (its updater, say): read now, while brew certainly hasn't removed it.
         let helpers = candidate.app.map(Helpers.inside) ?? []
@@ -71,12 +82,15 @@ public enum BrewFlow {
                     zapList = Brew.zapPaths(query(zapQuery))
                 }
             }
+            let before = Brew.lines(query(["list", "--formula"]))
             say("Running: brew \(arguments.joined(separator: " "))")
             let status = brew(arguments)
             guard status == 0 else {
                 say("brew uninstall failed (exit \(status)), so the leftovers were left alone.")
                 return false
             }
+            autoremoved = Brew.removed(before: before, after: Brew.lines(query(["list", "--formula"])), besides: package,
+                                       cellar: cellar)
         }
 
         // Dotfiles of a tool macOS has too (zsh, vim, git, …) are shared with macOS's own one: they stay.
@@ -84,8 +98,7 @@ public enum BrewFlow {
         let macOSTool = Leftovers.macOSTool(package.name, in: toolFolders)
         let kept = macOSTool == nil ? [] : dotfiles.map(\.path)
         if let macOSTool, !kept.isEmpty {
-            say("Kept \(kept.map(Paths.display).joined(separator: ", ")): macOS's own \(package.name) "
-                + "(\(macOSTool)) uses \(kept.count == 1 ? "it" : "them") too.")
+            say(keptMessage(kept, name: package.name, tool: macOSTool))
         }
         let notSearched = Leftovers.unreadable(Leftovers.locations(home: home, temp: temp))
         if !notSearched.isEmpty {
@@ -134,7 +147,43 @@ public enum BrewFlow {
                                notes: notes, home: home))
         }
         offerDownload(of: package.name, kinds: [package.kind], home: home, say: say, remove: remove)
+        offerAutoremoved(autoremoved, with: package.name, dryRun: dryRun, home: home, toolFolders: toolFolders,
+                         say: say, remove: remove)
         return true
+    }
+
+    /// "Kept ~/.zshrc: macOS's own zsh (/bin/zsh) uses it too."
+    static func keptMessage(_ kept: [String], name: String, tool: String) -> String {
+        "Kept \(kept.map(Paths.display).joined(separator: ", ")): macOS's own \(name) (\(tool)) uses \(kept.count == 1 ? "it" : "them") too."
+    }
+
+    /// What's left of the formulae brew autoremoved with `package` (`names`), after its own leftovers and download:
+    /// first the exact dotfiles of all of them (`Leftovers.dotfiles`, nothing fuzzy, no ~/Library) in one block,
+    /// asked separately, then all their bottles with a y/N of their own. Dotfiles of a tool macOS has too stay.
+    static func offerAutoremoved(_ names: [String], with package: String, dryRun: Bool, home: String, toolFolders: [String],
+                                 say: (String) -> Void, remove: (RemovalPlan) -> Void) {
+        guard !names.isEmpty else { return }
+        let what = "the dependencies brew \(dryRun ? "would remove" : "removed") with \(package)"
+        var dotfiles: [String] = []
+        for name in names {
+            let found = Leftovers.dotfiles(for: name, home: home).map(\.path)
+            if let tool = Leftovers.macOSTool(name, in: toolFolders) {
+                if !found.isEmpty { say(keptMessage(found, name: name, tool: tool)) }
+            } else {
+                dotfiles += found
+            }
+        }
+        if !dotfiles.isEmpty {
+            say("")
+            say("Dotfiles of \(what):")
+            remove(RemovalPlan(paths: dotfiles, doubtful: [.autoremoved(dotfiles)], home: home))
+        }
+        let bottles = names.flatMap { BrewDownload.formula($0, home: home) }
+        if !bottles.isEmpty {
+            say("")
+            say("Homebrew's downloads of \(what), asked separately (brew keeps them in its cache after the uninstall):")
+            remove(RemovalPlan(paths: bottles, home: home))
+        }
     }
 
     /// The download brew keeps in its cache (see `BrewDownload`) of the cask or formula (`kinds`) called `name`,

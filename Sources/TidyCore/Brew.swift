@@ -80,9 +80,54 @@ public enum Brew {
         "/opt/homebrew/" + (package.kind == .formula ? "Cellar/" : "Caskroom/") + package.name
     }
 
+    /// Where brew keeps the formulae, one folder per formula.
+    public static let cellar = "/opt/homebrew/Cellar"
+
     /// `brew uninstall` arguments; casks get `--cask`, and `--zap` only when asked for.
     static func uninstallArguments(_ package: BrewPackage, zap: Bool) -> [String] {
         ["uninstall"] + (zap ? ["--zap"] : []) + (package.kind == .cask ? ["--cask"] : []) + [package.name]
+    }
+
+    /// `brew uninstall --dry-run` arguments: brew prints what it would uninstall and autoremove, and removes
+    /// nothing. It does leave empty lock files in its own var/homebrew/locks, like its other commands (seen
+    /// 2026-12-18 with ffmpeg; his OK: that's brew's housekeeping).
+    static func dryRunArguments(_ package: BrewPackage) -> [String] {
+        ["uninstall", "--dry-run"] + (package.kind == .cask ? ["--cask"] : []) + [package.name]
+    }
+
+    /// The formulae brew's dry run says it would autoremove: the lines under its "==> Would autoremove 11 unneeded
+    /// formulae:" (`Cleanup.autoremove` in Homebrew's cleanup.rb), one name each, as brew gives them (a tap's
+    /// formula with its tap, `user/tap/name`), up to the first line that isn't a formula's name. [] without that line.
+    static func autoremoveNames(_ output: String) -> [String] {
+        var names: [String] = []
+        var inList = false
+        for line in output.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = line.trimmingCharacters(in: .whitespaces)
+            if inList {
+                guard isFormulaName(line) else { break }
+                names.append(line)
+            } else if line.contains("Would autoremove ") && line.contains(" unneeded formula") {
+                inList = true
+            }
+        }
+        return names
+    }
+
+    /// Letters, digits and `@._+-`, with `/` between a tap and its formula: `python@3.14`, `user/tap/name`.
+    static func isFormulaName(_ text: String) -> Bool {
+        !text.isEmpty && !text.hasPrefix("/") && !text.hasSuffix("/") && !text.contains("//")
+            && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "@._+-/".contains($0)) }
+    }
+
+    /// The formulae a `brew uninstall` removed besides the package itself (brew's autoremove): in `brew list
+    /// --formula` before (`before`), not after (`after`), and without a folder in `cellar` any more, so a list
+    /// brew couldn't give afterwards never makes a formula that's still there look removed.
+    static func removed(before: [String], after: [String], besides package: BrewPackage, cellar: String) -> [String] {
+        let still = Set(after)
+        return before.filter { name in
+            !still.contains(name) && !(package.kind == .formula && name == package.name)
+                && isFormulaName(name) && !name.contains("/") && !Paths.exists(cellar + "/" + name)
+        }
     }
 
     /// Runs a read-only brew query and returns what it printed. No auto-update.

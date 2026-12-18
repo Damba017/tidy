@@ -117,12 +117,13 @@ private func formula(_ name: String) -> Candidate {
 }
 
 /// Runs BrewFlow with fakes for brew, the questions and the safety core. macOS's own tools: the fixture's bin/;
-/// the temp and cache folders: its T/ and C/. `processes`: the executables of what's running.
+/// the temp and cache folders: its T/ and C/; brew's Cellar: its Cellar/. `processes`: the executables of what's running.
 private func flow(_ candidate: Candidate, in fx: Fixture, _ t: Transcript, _ brew: FakeBrew, dryRun: Bool = false,
                   others: [App] = [], processes: [String] = []) -> Bool {
     BrewFlow.run(
         candidate, dryRun: dryRun, say: t.say, ask: t.ask, home: fx.home, temp: [fx.root + "/T", fx.root + "/C"],
-        toolFolders: [fx.root + "/bin"], others: others, processes: processes, query: brew.query, brew: brew.run,
+        toolFolders: [fx.root + "/bin"], others: others, processes: processes, cellar: fx.root + "/Cellar",
+        query: brew.query, brew: brew.run,
         remove: { plan in
             _ = Remover.run(plan, dryRun: dryRun, say: t.say, ask: t.ask, choose: t.choose, log: fx.log, sudo: t.sudo,
                             launchctl: t.launchctl, tccutil: t.tccutil, trashItem: fx.trash)
@@ -465,7 +466,8 @@ private func tidyTestCask(_ fx: Fixture) -> Candidate {
     #expect(flow(tidyTestCask(fx), in: fx, t, brew))
 
     // Read before the uninstall, while brew still has the cask.
-    #expect(brew.calls == ["query info --cask --json=v2 tidytestcask", "run uninstall --cask tidytestcask"])
+    #expect(brew.calls == ["query uninstall --dry-run --cask tidytestcask", "query info --cask --json=v2 tidytestcask",
+                           "query list --formula", "run uninstall --cask tidytestcask", "query list --formula"])
     #expect(t.lines.contains { $0.hasSuffix("  TidyTest  (from the cask's zap list)") })
     #expect(t.lines.contains { $0.hasSuffix("  com.example.tidytest") })  // found by taydic itself: no note
     #expect(t.lines.contains { $0.hasPrefix("Uncertain items, asked separately (they may belong to another app too): 2 items") })
@@ -492,7 +494,9 @@ private func tidyTestCask(_ fx: Fixture) -> Candidate {
     #expect(flow(formula("tidytesttool"), in: fx, Transcript(), brew, dryRun: true))
 
     // brew's --zap deletes it (the fake one deletes nothing); taydic doesn't offer it as well.
-    #expect(brew.calls == ["run uninstall --zap --cask tidytestcask", "query uses --installed tidytesttool"])
+    #expect(brew.calls == ["query uninstall --dry-run --cask tidytestcask", "query list --formula",
+                           "run uninstall --zap --cask tidytestcask", "query list --formula",
+                           "query uses --installed tidytesttool", "query uninstall --dry-run tidytesttool"])
     #expect(!t.lines.contains { $0.contains("zap list") })
     #expect(Paths.exists(deep))
 }
@@ -906,4 +910,147 @@ private func caskWithHelper(_ fx: Fixture) throws -> Candidate {
     #expect(flow(cask, in: fx, kept, FakeBrew(), dryRun: true, others: [drive]))
     #expect(kept.lines.contains("Kept the files of ExampleUpdater (inside TidyTest): Example Drive, by the same maker, may use them too."))
     #expect(!kept.lines.contains { $0.hasPrefix("Files of the app's helpers") })
+}
+
+// MARK: - What brew autoremoves with a package
+
+/// What `brew uninstall --dry-run ffmpeg` printed (Homebrew 7.0.21, 2026-12-18), its list of files shortened.
+private let ffmpegDryRun = """
+    Would uninstall ffmpeg 9.1_1
+    /opt/homebrew/bin/aviocat
+    /opt/homebrew/lib/libavcodec.63.dylib
+    /opt/homebrew/share/man/man3/libswscale.3
+    ==> Would autoremove 11 unneeded formulae:
+    dav1d
+    lame
+    libvmaf
+    libvpx
+    mpg123
+    opus
+    sdl2-compat
+    sdl3
+    svt-av1
+    x264
+    x265
+
+    """
+
+@Test func whatBrewWouldAutoremoveIsReadFromItsDryRun() {
+    #expect(Brew.autoremoveNames(ffmpegDryRun)
+        == ["dav1d", "lame", "libvmaf", "libvpx", "mpg123", "opus", "sdl2-compat", "sdl3", "svt-av1", "x264", "x265"])
+    #expect(Brew.autoremoveNames("Would uninstall fastfetch 2.73.0\n/opt/homebrew/bin/fastfetch\n").isEmpty)
+    #expect(Brew.autoremoveNames("").isEmpty)
+    // One formula, with brew's colours.
+    #expect(Brew.autoremoveNames("\u{1B}[34m==>\u{1B}[0m \u{1B}[1mWould autoremove 1 unneeded formula:\u{1B}[0m\nyyjson\n") == ["yyjson"])
+    // A tap's formula and a name with @; the list ends at the first line that isn't a name.
+    #expect(Brew.autoremoveNames("==> Would autoremove 2 unneeded formulae:\nuser/tap/tool\npython@3.14\nWarning: more\nzstd\n")
+        == ["user/tap/tool", "python@3.14"])
+    #expect(Brew.dryRunArguments(BrewPackage(name: "ffmpeg", kind: .formula, apps: [])) == ["uninstall", "--dry-run", "ffmpeg"])
+    #expect(Brew.dryRunArguments(BrewPackage(name: "vivaldi", kind: .cask, apps: [])) == ["uninstall", "--dry-run", "--cask", "vivaldi"])
+}
+
+@Test func whatBrewAutoremovedIsWhatsGoneFromItsListAndFromTheCellar() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cellar = fx.root + "/Cellar"
+    try fx.folder("Cellar/zstd")  // still installed
+    let ffmpeg = BrewPackage(name: "ffmpeg", kind: .formula, apps: [])
+    let before = ["dav1d", "ffmpeg", "lame", "zstd"]
+
+    #expect(Brew.removed(before: before, after: ["zstd"], besides: ffmpeg, cellar: cellar) == ["dav1d", "lame"])
+    // A list brew couldn't give afterwards: what's still in the Cellar doesn't count as removed.
+    #expect(Brew.removed(before: before, after: [], besides: ffmpeg, cellar: cellar) == ["dav1d", "lame"])
+    // A cask isn't the formula of the same name.
+    #expect(Brew.removed(before: ["lame"], after: [], besides: BrewPackage(name: "lame", kind: .cask, apps: []), cellar: cellar)
+        == ["lame"])
+    #expect(Brew.removed(before: [], after: [], besides: ffmpeg, cellar: cellar).isEmpty)
+    #expect(Brew.removed(before: ["../etc", "a b", ""], after: [], besides: ffmpeg, cellar: cellar).isEmpty)
+}
+
+@Test func aDryRunNamesWhatBrewWouldAutoremoveAndShowsTheirDotfilesAndBottles() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let config = try fx.file("home/.config/tidydep/config")
+    let bottles = try bottle("tidydep", "1.0", hash: "f", in: fx)
+    let brew = FakeBrew()
+    brew.answers["uninstall --dry-run tidytesttool"] = "Would uninstall tidytesttool 1.0\n/opt/homebrew/bin/tidytesttool\n"
+        + "==> Would autoremove 2 unneeded formulae:\ntidydep\ntidylib\n"
+    let t = Transcript()
+    t.answer = true
+
+    #expect(flow(formula("tidytesttool"), in: fx, t, brew, dryRun: true))
+
+    #expect(brew.runs.isEmpty && t.questions.isEmpty)
+    let announced = t.lines.firstIndex(of: "brew would also remove what was installed as a dependency and nothing needs any more "
+        + "(2 formulae): tidydep, tidylib.")
+    let wouldRun = t.lines.firstIndex(of: "--dry-run: would run: brew uninstall tidytesttool")
+    #expect(announced != nil && wouldRun != nil && announced! < wouldRun!)
+    #expect(t.lines.contains("Dotfiles of the dependencies brew would remove with tidytesttool:"))
+    #expect(t.lines.contains {
+        $0.hasPrefix("Dotfiles, asked separately (named exactly after a formula brew removes as unneeded; another program may use them too)")
+    })
+    #expect(t.lines.contains("Homebrew's downloads of the dependencies brew would remove with tidytesttool, asked separately "
+        + "(brew keeps them in its cache after the uninstall):"))
+    #expect(Paths.exists(config) && bottles.allSatisfy(Paths.exists))
+}
+
+@Test func afterTheUninstallTheDotfilesAndBottlesOfWhatBrewAutoremovedAreOffered() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    try fx.file("bin/tidyshell")  // macOS's own tool of that name, like /bin/zsh
+    let shellrc = try fx.file("home/.tidyshellrc")
+    try fx.file("home/.config/tidydep/config")
+    try fx.folder("home/.cache/tidydep")
+    let alike = try fx.file("home/.config/tidydep-gui/config")  // only named alike: never offered
+    let library = try fx.folder("home/Library/Caches/tidydep")  // no ~/Library search for them
+    let removed = try bottle("tidydep", "1.0", hash: "1", in: fx) + bottle("tidylib", "2.0", hash: "2", in: fx)
+    // Still installed: brew's list afterwards has it, and so does the Cellar.
+    try fx.folder("Cellar/tidykept")
+    let keptBottle = try bottle("tidykept", "3.0", hash: "3", in: fx)
+    let keptConfig = try fx.file("home/.config/tidykept/config")
+    let brew = FakeBrew()
+    brew.answers["uninstall --dry-run tidytesttool"] = "==> Would autoremove 3 unneeded formulae:\ntidydep\ntidylib\ntidyshell\n"
+    brew.answers["list --formula"] = "tidydep\ntidykept\ntidylib\ntidyshell\ntidytesttool\n"
+    brew.onRun = { brew.answers["list --formula"] = "tidykept\n" }
+    let t = Transcript()
+    t.answers = [true, true]  // uninstall: yes, their bottles: yes
+    t.choices = [.all]        // their dotfiles: all
+
+    #expect(flow(formula("tidytesttool"), in: fx, t, brew))
+
+    let announced = t.lines.firstIndex(of: "brew will also remove what was installed as a dependency and nothing needs any more "
+        + "(3 formulae): tidydep, tidylib, tidyshell.")
+    let question = t.lines.firstIndex(of: "? Uninstall tidytesttool (via brew)?")
+    #expect(announced != nil && question != nil && announced! < question!)
+    #expect(t.lines.contains("Kept \(shellrc): macOS's own tidyshell (\(fx.root)/bin/tidyshell) uses it too."))
+    #expect(t.lines.contains("Dotfiles of the dependencies brew removed with tidytesttool:"))
+    #expect(t.questions.count == 3)
+    #expect(t.questions[1].hasPrefix("Move the 2 dotfiles ("))
+    #expect(t.questions[2].hasPrefix("Move 8 items, "))
+    #expect(!Paths.exists(fx.home + "/.config/tidydep") && !Paths.exists(fx.home + "/.cache/tidydep"))
+    #expect(removed.allSatisfy { !Paths.exists($0) })
+    #expect([shellrc, alike, library, keptConfig].allSatisfy(Paths.exists) && keptBottle.allSatisfy(Paths.exists))
+}
+
+@Test func whatBrewAutoremovesIsLeftAloneAfterANoOrAFailedUninstall() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let config = try fx.file("home/.config/tidydep/config")
+    let bottles = try bottle("tidydep", "1.0", hash: "4", in: fx)
+    let brew = FakeBrew()
+    brew.answers["uninstall --dry-run tidytesttool"] = "==> Would autoremove 1 unneeded formula:\ntidydep\n"
+    brew.answers["list --formula"] = "tidydep\ntidytesttool\n"
+
+    let no = Transcript()
+    #expect(!flow(formula("tidytesttool"), in: fx, no, brew))
+    #expect(no.lines.contains("brew will also remove what was installed as a dependency and nothing needs any more (1 formula): tidydep."))
+    #expect(no.questions == ["Uninstall tidytesttool (via brew)?"])
+
+    brew.status = 1
+    brew.onRun = { brew.answers["list --formula"] = "" }
+    let failed = Transcript()
+    failed.answer = true
+    #expect(!flow(formula("tidytesttool"), in: fx, failed, brew))
+    #expect(!failed.lines.contains { $0.hasPrefix("Dotfiles of the dependencies") || $0.hasPrefix("Homebrew's downloads") })
+    #expect(Paths.exists(config) && bottles.allSatisfy(Paths.exists))
 }
