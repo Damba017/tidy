@@ -4,7 +4,7 @@ import TidyCore
 /// `taydic leftovers <name>`: what an app or tool that's already gone left behind, found by its name.
 /// Refuses a name that's still installed (that's `taydic uninstall`). Then the review list and the
 /// safety core, with the fuzzy matches and dotfiles unticked and asked about separately, like everywhere,
-/// and at the end the download Homebrew keeps of a cask by that name, with a question of its own.
+/// and at the end the download Homebrew keeps of a cask or formula by that name, with a question of its own.
 /// Without a name (from the menu) it asks for one.
 func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
     let interactive = isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1
@@ -85,10 +85,11 @@ func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
     return result.failed == 0 && downloadOK ? 0 : 1
 }
 
-/// The download Homebrew keeps of a cask called `name`, if any, with its own question. False if something failed to move.
+/// The download Homebrew keeps of a cask or formula called `name` (both in one plan), if any, with its own question.
+/// False if something failed to move.
 private func offerDownload(of name: String, dryRun: Bool) -> Bool {
     var failed = 0
-    BrewFlow.offerDownload(of: name, home: Paths.home, say: show) { plan in
+    BrewFlow.offerDownload(of: name, kinds: [.cask, .formula], home: Paths.home, say: show) { plan in
         failed += Remover.run(plan, dryRun: dryRun, say: show, ask: ask, choose: choose).failed
     }
     return failed == 0

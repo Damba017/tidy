@@ -1,8 +1,8 @@
 import Foundation
 
 /// The Homebrew part of `taydic uninstall`, one package at a time: warn about dependents, ask,
-/// `brew uninstall` (brew owns that step), then the leftovers through the safety core, and for a cask
-/// at the end the download brew keeps in its cache, with a question of its own.
+/// `brew uninstall` (brew owns that step), then the leftovers through the safety core, and at the end
+/// the download brew keeps in its cache (a cask's, or a formula's bottle), with a question of its own.
 public enum BrewFlow {
     /// True when the package was uninstalled, or would be in a dry run.
     public static func run(
@@ -133,19 +133,19 @@ public enum BrewFlow {
                                           .helpers(all.notes)],
                                notes: notes, home: home))
         }
-        if package.kind == .cask {
-            offerDownload(of: package.name, home: home, say: say, remove: remove)
-        }
+        offerDownload(of: package.name, kinds: [package.kind], home: home, say: say, remove: remove)
         return true
     }
 
-    /// The download brew keeps of cask `token` in its cache (see `BrewDownload`), if any: at the end, after
-    /// the uninstall and its leftovers, through the safety core with a y/N of its own. Shared with `leftovers`.
-    public static func offerDownload(of token: String, home: String, say: (String) -> Void, remove: (RemovalPlan) -> Void) {
-        let download = BrewDownload.cask(token, home: home)
+    /// The download brew keeps in its cache (see `BrewDownload`) of the cask or formula (`kinds`) called `name`,
+    /// if any: at the end, after the uninstall and its leftovers, through the safety core with a y/N of its own.
+    /// Shared with `leftovers`, which passes both kinds: they then come in one plan.
+    public static func offerDownload(of name: String, kinds: [BrewPackage.Kind], home: String, say: (String) -> Void,
+                                     remove: (RemovalPlan) -> Void) {
+        let download = kinds.flatMap { $0 == .cask ? BrewDownload.cask(name, home: home) : BrewDownload.formula(name, home: home) }
         guard !download.isEmpty else { return }
         say("")
-        say("Homebrew's download of \(token), asked separately (brew keeps it in its cache after the uninstall):")
+        say("Homebrew's download of \(name), asked separately (brew keeps it in its cache after the uninstall):")
         remove(RemovalPlan(paths: download, home: home))
     }
 }

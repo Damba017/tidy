@@ -18,10 +18,10 @@ Stack: Swift + SwiftPM, Command Line Tools only, zero dependencies. Build: `swif
 ## Workflow
 - After each completed plan step, update docs/progress.md in max 5 lines.
 - When a phase is done: condense its entries in docs/progress.md to one summary line, then remind the user to run /clear before the next phase.
-- Per change: code → tests → check for anything that could remove the wrong thing → Damba tests with dry-runs → commit. Details: docs/rules.md.
+- Per change: code → tests → check for anything that could remove the wrong thing → Damba tests with dry-runs. Details: docs/rules.md.
 
 ## Git
-- Commit locally only after Damba has tested the change, with a clear English message. Push only when he explicitly asks, every time. Never force-push, rewrite history or add remotes. Remote and details: docs/rules.md.
+- Commit locally whenever it suits you, with a clear English message: no OK needed (Damba, 2026-12-18). Push only when he explicitly asks, every time. Never force-push, rewrite history or add remotes. Remote and details: docs/rules.md.
 
 ## Docs
 - At the start of every session, read docs/progress.md first, then only the current phase in docs/plan.md.

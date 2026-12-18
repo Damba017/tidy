@@ -92,7 +92,7 @@ Give one or more names (`taydic uninstall discord firefox fastfetch`), or none f
 - The files of the programs an app carries inside it, by the same maker (Chrome's updater, GoogleUpdater: its launch agent and `~/Library/Application Support/Google/GoogleUpdater`): found by their own bundle ID and exact name, unticked, with a block and a question of their own. Never when another app of that maker is installed or running (it may use them too), and never what a running program lives in.
 - A running app is quit first (like ⌘Q), after you say yes.
 - After the yes that moves an app, taydic asks whether to reset its privacy permissions too (`tccutil reset All <bundle ID>`: what it was allowed to access, like your Downloads folder), so a new install asks again. That runs right before the app goes, because `tccutil` can't find an app that's already gone.
-- Homebrew packages are removed with `brew uninstall` (after a yes); their leftovers (`~/.config/<name>`, `~/.cache/<name>`, …) go to the Trash. For a cask, the download brew keeps in its cache (`~/Library/Caches/Homebrew/downloads`, a link to it in `Cask/`) is offered at the end, with its own question.
+- Homebrew packages are removed with `brew uninstall` (after a yes); their leftovers (`~/.config/<name>`, `~/.cache/<name>`, …) go to the Trash. The download brew keeps in its cache (`~/Library/Caches/Homebrew/downloads`: a cask's, with a link to it in `Cask/`, or a formula's bottle and its manifest, with links in the cache folder itself) is offered at the end, with its own question.
 - For a cask taydic asks about `--zap` (brew then deletes the files the cask lists, right away). Say no, and taydic reads that list itself and offers what of it is on your Mac for the Trash, along with what it found: ticked when it's in a Library folder and named after the app, otherwise asked separately, since some casks list folders other apps use too (`~/Library/Application Support/Microsoft`).
 
 ### `taydic disk`
@@ -102,7 +102,7 @@ Pick a volume (or give a folder) and browse it, biggest first: Enter opens a fol
 ### `taydic leftovers`
 
 For apps you removed before you had taydic (dragged to the Trash, say): `taydic leftovers discord` looks for what's left of it by name, in the same `~/Library`, `/Library` and temp folders and in `~/.config/discord` and friends. Also in the menu, as option 4.
-- Dotfiles with the name as a whole word are found too, unticked and asked separately, and at the end the download Homebrew keeps of a cask by that name, with its own question.
+- Dotfiles with the name as a whole word are found too, unticked and asked separately, and at the end the download Homebrew keeps of a cask or formula by that name, with its own question.
 
 - Only for things that are gone: if an app, Homebrew package, macOS app, command or running program by that name is still there, taydic says so and stops (its files are in use).
 - What another app on your Mac uses, by name or bundle ID, stays out. If an installed app has a name like it (Discord PTB for "discord", Google Chrome for "google"), taydic warns you and nothing starts ticked.

@@ -615,7 +615,7 @@ private func download(_ token: String, file: String, in fx: Fixture, bytes: Int 
     let fx = try Fixture()
     defer { fx.remove() }
     let own = try download("tidytestcask", file: "cccc--TidyTest.1.0.tar.xz", in: fx)
-    try download("tidytesttool", file: "dddd--tidytesttool.bottle.tar.gz", in: fx)  // a formula: not yet
+    try download("tidytesttool", file: "dddd--tidytesttool.bottle.tar.gz", in: fx)  // in Cask/: never a formula's
     let cask = Candidate(package: BrewPackage(name: "tidytestcask", kind: .cask, apps: []))
 
     let no = Transcript()
@@ -640,6 +640,194 @@ private func download(_ token: String, file: String, in fx: Fixture, bytes: Int 
     #expect(dry.questions.isEmpty)
     #expect(dry.lines.contains { $0.hasPrefix("Homebrew's download of tidytestcask") })
     #expect(Paths.exists(own.link) && Paths.exists(own.file))
+}
+
+// MARK: - Homebrew's bottle of a formula (his `brew upgrade` and `uninstall fastfetch`, 2026-12-18)
+
+private let fastfetchBottle = "c3fd4ec6d290ce7874a50b24cd41908a90c2da3864d03cc4f0548970c06001cd--fastfetch--2.73.0.arm64_golden_gate.bottle.tar.gz"
+private let fastfetchManifest = "7aa8c78e18b25474afd69a80e19eeb52c232bea23242127231d44d3b2acaeb38--fastfetch-2.73.0.bottle_manifest.json"
+
+/// A link in Homebrew's cache folder itself, pointing into downloads/ the way brew makes it, and its file.
+@discardableResult
+private func cached(_ entry: String, file: String, in fx: Fixture, bytes: Int = 1000) throws -> (link: String, file: String) {
+    let path = try fx.file("home/Library/Caches/Homebrew/downloads/" + file, bytes: bytes)
+    let link = fx.home + "/Library/Caches/Homebrew/" + entry
+    try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: "downloads/" + file)
+    return (link, path)
+}
+
+/// A formula's bottle and its manifest as brew leaves them: two links in the cache folder, two files in downloads/.
+@discardableResult
+private func bottle(_ name: String, _ version: String, hash: Character, in fx: Fixture, bytes: Int = 1000) throws -> [String] {
+    let hash = String(repeating: hash, count: 64)
+    let bottle = try cached("\(name)--\(version)", file: "\(hash)--\(name)--\(version).arm64_golden_gate.bottle.tar.gz", in: fx,
+                            bytes: bytes)
+    let manifest = try cached("\(name)_bottle_manifest--\(version)", file: "\(hash)--\(name)-\(version).bottle_manifest.json", in: fx)
+    return [bottle.link, bottle.file, manifest.link, manifest.file]
+}
+
+@Test func aFormulasBottleIsItsTwoLinksAndTheFilesTheyPointTo() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let fastfetch = try cached("fastfetch--2.73.0", file: fastfetchBottle, in: fx)
+    let manifest = try cached("fastfetch_bottle_manifest--2.73.0", file: fastfetchManifest, in: fx)
+    let older = try bottle("fastfetch", "2.72.0", hash: "1", in: fx)                // every version
+    let uv = try bottle("uv", "0.14.0", hash: "2", in: fx)
+    try bottle("uv-tool", "1.0", hash: "3", in: fx)                                    // another formula, named alike
+    let ffmpeg = try bottle("ffmpeg", "9.1_1", hash: "4", in: fx)                      // a revision
+    let python = try bottle("python@3.14", "3.14.2", hash: "5", in: fx)                // a name with @
+    try fx.file("home/Library/Caches/Homebrew/linkage.json")                          // brew's own, for all formulae
+    try download("fastfetch-cask", file: "6666--Fastfetch.dmg", in: fx)               // a cask's, in Cask/
+
+    #expect(Set(BrewDownload.formula("fastfetch", home: fx.home))
+        == Set([fastfetch.link, fastfetch.file, manifest.link, manifest.file] + older))
+    #expect(Set(BrewDownload.formula("Fastfetch", home: fx.home)).count == 8)
+    #expect(Set(BrewDownload.formula("uv", home: fx.home)) == Set(uv))
+    #expect(Set(BrewDownload.formula("ffmpeg", home: fx.home)) == Set(ffmpeg))
+    #expect(Set(BrewDownload.formula("python@3.14", home: fx.home)) == Set(python))
+    for name in ["fastfetc", "python", "linkage.json", "linkage", "fastfetch_bottle_manifest", "", "../Homebrew/fastfetch"] {
+        #expect(BrewDownload.formula(name, home: fx.home).isEmpty, "\(name)")
+    }
+    // A formula's links aren't a cask's, and a cask's aren't a formula's.
+    #expect(BrewDownload.cask("fastfetch", home: fx.home).isEmpty)
+    #expect(BrewDownload.formula("fastfetch-cask", home: fx.home).isEmpty)
+    // Moving a link moves only the link.
+    #expect(Paths.normalize(fastfetch.link) == fastfetch.link)
+}
+
+@Test func aBottleThatWasRebuiltCountsToo() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let hash = String(repeating: "7", count: 64)
+    let rebuilt = try cached("tidytesttool--4.0", file: "\(hash)--tidytesttool--4.0.arm64_golden_gate.bottle.1.tar.gz", in: fx)
+    let manifest = try cached("tidytesttool_bottle_manifest--4.0-1", file: "\(hash)--tidytesttool-4.0-1.bottle_manifest.json", in: fx)
+    let all = try cached("tidytesttool--5.0", file: "\(hash)--tidytesttool--5.0.all.bottle.12.tar.gz", in: fx)
+
+    #expect(Set(BrewDownload.formula("tidytesttool", home: fx.home))
+        == [rebuilt.link, rebuilt.file, manifest.link, manifest.file, all.link, all.file])
+}
+
+@Test func aLinkThatIsntABottleStaysWithItsFile() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cache = fx.home + "/Library/Caches/Homebrew"
+    let hash = String(repeating: "8", count: 64)
+    let own = try bottle("tidytesttool", "1.0", hash: "9", in: fx)
+    // A source download: its link has the archive's extension, its file a single "-".
+    try cached("tidytesttool--2.0.tar.gz", file: "\(hash)--tidytesttool-2.0.tar.gz", in: fx)
+    // A git checkout is a folder in the cache folder, not a link; and a link to a folder in downloads/.
+    try fx.folder("home/Library/Caches/Homebrew/tidytesttool--git")
+    try fx.folder("home/Library/Caches/Homebrew/downloads/\(hash)--tidytesttool--3.0.arm64_golden_gate.bottle.tar.gz")
+    try FileManager.default.createSymbolicLink(
+        atPath: cache + "/tidytesttool--3.0", withDestinationPath: "downloads/\(hash)--tidytesttool--3.0.arm64_golden_gate.bottle.tar.gz")
+    // Links pointing out of downloads/, relative and absolute, to a file named like a bottle.
+    let outside = try fx.file("home/Documents/\(hash)--tidytesttool--4.0.arm64_golden_gate.bottle.tar.gz")
+    try FileManager.default.createSymbolicLink(
+        atPath: cache + "/tidytesttool--4.0", withDestinationPath: "../../../Documents/" + (outside as NSString).lastPathComponent)
+    try FileManager.default.createSymbolicLink(atPath: cache + "/tidytesttool_bottle_manifest--4.0", withDestinationPath: outside)
+    // Into a folder inside downloads/.
+    try fx.file("home/Library/Caches/Homebrew/downloads/sub/\(hash)--tidytesttool--5.0.arm64_golden_gate.bottle.tar.gz")
+    try FileManager.default.createSymbolicLink(
+        atPath: cache + "/tidytesttool--5.0", withDestinationPath: "downloads/sub/\(hash)--tidytesttool--5.0.arm64_golden_gate.bottle.tar.gz")
+    // A file of another version, another name, no tag, a bad tag, a bad hash, a manifest with "--", nothing at all.
+    try cached("tidytesttool--6.0", file: "\(hash)--tidytesttool--6.1.arm64_golden_gate.bottle.tar.gz", in: fx)
+    try cached("tidytesttool--6", file: "\(hash)--tidytesttool--6.0.bottle.tar.gz", in: fx)
+    try cached("tidytesttool--7.0", file: "\(hash)--tidytest--7.0.arm64_golden_gate.bottle.tar.gz", in: fx)
+    try cached("tidytesttool--8.0", file: "\(hash)--tidytesttool--8.0.ARM64.bottle.tar.gz", in: fx)
+    try cached("tidytesttool--9.0", file: "\(hash)--tidytesttool--9.0.arm64_golden_gate.bottle.x.tar.gz", in: fx)
+    try cached("tidytesttool--10.0", file: String(repeating: "8", count: 63) + "--tidytesttool--10.0.all.bottle.tar.gz", in: fx)
+    try cached("tidytesttool--11.0", file: String(repeating: "G", count: 64) + "--tidytesttool--11.0.all.bottle.tar.gz", in: fx)
+    try cached("tidytesttool_bottle_manifest--12.0", file: "\(hash)--tidytesttool--12.0.bottle_manifest.json", in: fx)
+    try FileManager.default.createSymbolicLink(
+        atPath: cache + "/tidytesttool--13.0", withDestinationPath: "downloads/\(hash)--tidytesttool--13.0.all.bottle.tar.gz")
+
+    #expect(Set(BrewDownload.formula("tidytesttool", home: fx.home)) == Set(own))
+}
+
+@Test func aBottleFileAnotherLinkPointsToStays() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cache = fx.home + "/Library/Caches/Homebrew"
+    let own = try bottle("tidytesttool", "1.0", hash: "a", in: fx)
+    // Another link in the cache folder to the bottle, spelled another way (absolute): only the links are offered.
+    try FileManager.default.createSymbolicLink(atPath: cache + "/elsewhere--1.0", withDestinationPath: own[1])
+    // A cask's link in Cask/ to the manifest.
+    try fx.folder("home/Library/Caches/Homebrew/Cask")
+    try FileManager.default.createSymbolicLink(atPath: cache + "/Cask/tidytestcask--1.0.json", withDestinationPath: "../downloads/"
+        + (own[3] as NSString).lastPathComponent)
+
+    #expect(Set(BrewDownload.formula("tidytesttool", home: fx.home)) == [own[0], own[2]])
+    // The other way round: a cask's file a link in the cache folder points to stays too.
+    let cask = try download("othercask", file: "bbbb--Other.dmg", in: fx)
+    try FileManager.default.createSymbolicLink(atPath: cache + "/other--1.0", withDestinationPath: "downloads/bbbb--Other.dmg")
+    #expect(BrewDownload.cask("othercask", home: fx.home) == [cask.link])
+}
+
+@Test func aFormulasBottleIsOfferedAtTheEndWithItsOwnQuestion() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let config = try fx.file("home/.config/tidytesttool/config")
+    let own = try bottle("tidytesttool", "1.0", hash: "b", in: fx, bytes: 5000)
+    let other = try bottle("tidytesttool-extra", "1.0", hash: "c", in: fx)
+    let t = Transcript()
+    t.answers = [true, true, true]  // uninstall: yes, leftovers: yes, download: yes
+
+    #expect(flow(formula("tidytesttool"), in: fx, t, FakeBrew()))
+
+    #expect(t.questions.count == 3)
+    #expect(t.questions[1].hasPrefix("Move 1 item, "))
+    #expect(t.questions[2].hasPrefix("Move 4 items, "))
+    let heading = t.lines.firstIndex(of: "Homebrew's download of tidytesttool, asked separately (brew keeps it in its cache after the uninstall):")
+    let leftoversQuestion = t.lines.firstIndex { $0 == "? " + t.questions[1] }
+    #expect(heading != nil && leftoversQuestion != nil && heading! > leftoversQuestion!)
+    #expect(!Paths.exists(config) && own.allSatisfy { !Paths.exists($0) } && other.allSatisfy(Paths.exists))
+    #expect(Set(fx.trashed()) == Set(["tidytesttool"] + own.map { ($0 as NSString).lastPathComponent }))
+}
+
+@Test func aFormulasBottleIsKeptOnNoAndNotOfferedAfterANoOrAFailedUninstall() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let own = try bottle("tidytesttool", "1.0", hash: "d", in: fx)
+
+    let no = Transcript()
+    no.answers = [true, false]  // uninstall: yes, download: no (no other leftovers)
+    #expect(flow(formula("tidytesttool"), in: fx, no, FakeBrew()))
+    #expect(no.lines.contains("No leftovers found for tidytesttool."))
+    #expect(no.questions.last?.hasPrefix("Move 4 items, ") == true)
+
+    let skipped = Transcript()
+    #expect(!flow(formula("tidytesttool"), in: fx, skipped, FakeBrew()))
+    #expect(skipped.questions == ["Uninstall tidytesttool (via brew)?"])
+
+    let failed = FakeBrew()
+    failed.status = 1
+    let t = Transcript()
+    t.answer = true
+    #expect(!flow(formula("tidytesttool"), in: fx, t, failed))
+    #expect(!t.lines.contains { $0.hasPrefix("Homebrew's download") })
+
+    let dry = Transcript()
+    #expect(flow(formula("tidytesttool"), in: fx, dry, FakeBrew(), dryRun: true))
+    #expect(dry.questions.isEmpty)
+    #expect(dry.lines.contains { $0.hasPrefix("Homebrew's download of tidytesttool") })
+    #expect(own.allSatisfy(Paths.exists))
+}
+
+@Test func leftoversOffersTheCasksAndTheFormulasDownloadInOnePlan() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cask = try download("tidytest", file: "eeee--TidyTest.dmg", in: fx)
+    let formula = try bottle("tidytest", "1.0", hash: "e", in: fx)
+    let t = Transcript()
+    t.answer = true
+
+    BrewFlow.offerDownload(of: "tidytest", kinds: [.cask, .formula], home: fx.home, say: t.say) { plan in
+        _ = Remover.run(plan, dryRun: false, say: t.say, ask: t.ask, choose: t.choose, log: fx.log, sudo: t.sudo,
+                        launchctl: t.launchctl, tccutil: t.tccutil, trashItem: fx.trash)
+    }
+
+    #expect(t.questions.count == 1 && t.questions[0].hasPrefix("Move 6 items, "))
+    #expect(([cask.link, cask.file] + formula).allSatisfy { !Paths.exists($0) })
 }
 
 @Test func aCasksDotfilesAreAskedSeparately() throws {

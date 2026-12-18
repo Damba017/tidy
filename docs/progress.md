@@ -4,7 +4,9 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-18: every `launchctl bootout` is now logged (`bootout` line before the plist's own: exit status + launchctl's message; a daemon only its exit status) and shown under the plist (`stopped its launchd job`, or the exit status + launchctl's first line). 200 tests. His tests: a fixture plist and his real `uninstall google-chrome` (13 moved, no FAILED): both exit 5 = not loaded. Not committed or installed yet. Details: `docs/history.md`.
+2026-12-18 (later): phase 13 built, not committed yet. `BrewDownload.formula`: a formula's bottle and manifest in Homebrew's cache folder (two links per version + their files in `downloads/`; rebuilt bottles `.bottle.1.tar.gz` too, his choice, from Homebrew's `bottle.rb`). Offered at the end of the brew flow for a formula, and in `leftovers` (cask and formula in one plan); a shared file is now compared by inode. 207 tests. Dry-runs `leftovers fastfetch` and `uninstall uv` OK; the real `leftovers fastfetch` (by the agent, his exception, `scripts/answer_once.py`): 4 moved, config kept. Next: commit (with the phase 13 plan docs), install and push when he says.
+
+2026-12-18: every `launchctl bootout` is now logged and shown under the plist (exit status + launchctl's first line; the log has the whole message). His tests: a fixture plist and his real `uninstall google-chrome`: both exit 5 = not loaded. 200 tests. Committed (`5f10d35`), not installed or pushed yet. Then his `brew upgrade` (6 bottles in the cache) and `uninstall fastfetch` (brew kept its bottle: the test case for phase 13). Details: `docs/history.md`, `docs/plan.md` phase 13.
 
 2026-12-16 (evening): phase 12 closed. Built, his dry-runs, his real Chrome uninstall (clean: only what's left on purpose stayed, GoogleUpdater gone from Login Items), then a fix of the other-app rule. Committed (`e69febf`, `63bb31e`). Installed as **2.0.0** (his choice), 195 tests, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
@@ -18,11 +20,11 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-No phase is planned after phase 12: phase 13 (Cleanup) only when he says the project is finished or abandoned. Otherwise the open issues below, his call.
+Phase 13: tested; commit after his OK, then install and push when he says (`5f10d35` isn't installed or pushed either). Phase 14 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
-- Bottles of formulae leave their download in Homebrew's cache too (link in the cache root + `_bottle_manifest`): add to `BrewDownload` once a real bottle is in his cache to check against (`docs/plan.md`, phase 11 step 4).
+- `brew uninstall` of a formula also autoremoves dependencies nothing else needs (`yyjson` went with fastfetch, 2026-12-18); taydic doesn't mention them or search their leftovers. His call, later.
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
 - Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
