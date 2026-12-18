@@ -77,23 +77,9 @@ Not in it, on purpose: source downloads (`<name>--<version>.tar.gz`) and `--git`
 
 Done: before the "Uninstall … (via brew)?" question (and in `--dry-run`) taydic names the formulae brew will autoremove, from `brew uninstall --dry-run`; afterwards what really went (`brew list --formula` before/after, no Cellar folder left) gets its exact dotfiles in one block asked separately and its bottles in one `y/N`. macOS's own tools: `sqlite` → `sqlite3` and `cups` → `lpoptions` added. Installed as 2.2.0. Spec: `docs/goal.md` ("What brew autoremoves"); his answers and the read-only check: `docs/history.md`.
 
-## Phase 15 — An app's folder inside its maker's folder (in progress, 2026-12-18)
+## Phase 15 — An app's folder inside its maker's folder (done ✅ 2026-12-18)
 
-Planned 2026-12-18 (his yes, on one condition: looking into the maker's folder must not break the other logic). A Chrome from a `.dmg` keeps its profile in `~/Library/Application Support/Google/Chrome` (bookmarks, history, extensions; often hundreds of MB): two levels deep, in a folder named after the maker, so `uninstall` misses it. Via brew the cask's zap list has it.
-
-- Model and effort: his choice at the start. Read first: `Leftovers.swift` (locations, names, the strict rules), `Helpers.swift` (same maker), `ZapList.swift`.
-- **Idea:** in the `~/Library` locations (`Application Support`, `Caches`, `Logs`, …), the folder named after the app's maker (from its bundle ID: `com.google.Chrome` → `Google`), and in it the folder named exactly after the app (`Chrome`). Only that inner folder is ever offered.
-- **His condition:** nothing else changes. Every existing test stays green unchanged; the new paths only come on top; the maker's folder itself is never offered (Google Drive and Google's updater live in it too), nor anything else in it.
-
-**Questions for him at the start** (don't guess):
-1. Which names count inside the maker's folder: only the app's exact names (`Chrome`: to check which of taydic's names for Google Chrome that is), or also ones with a version (JetBrains: `JetBrains/IntelliJIdea2025.1`)?
-2. Ticked like an exact name match, or unticked and asked separately?
-3. Only `uninstall` (an app with a bundle ID), or `leftovers <name>` too (no bundle ID there, so no maker to go by)?
-4. Another installed app of the same maker with a name like it (Chrome next to Chrome Canary, `Google/Chrome Canary`): the existing other-app rules, or stricter?
-
-**His answers** (2026-12-18, model Opus 5.5): 1. only exact names (one of the app's names or its bundle ID, as for the helpers; versioned folders like `JetBrains/PyCharm2025.1` are rare, mainly JetBrains IDEs and Android Studio, none on his Mac: later if ever). 2. ticked, labelled `name` (or `bundle ID`), like an exact name anywhere else. 3. only `uninstall` (plain `.app`, App Store, a cask's app in the brew flow), not `leftovers`. 4. the existing other-app rules. Same locations and maker rules as the helpers' maker folder (`~/Library` itself and every Library location; maker at least 3 letters, not generic, not one of macOS's own folder names).
-
-**Then:** code, tests on fixtures (`Google/` with `Chrome`, `Chrome Canary`, `Drive`, `GoogleUpdater`; a maker folder with nothing of the app; a maker without a folder), docs (`docs/goal.md`, `README.md`), his dry-runs (`taydic uninstall` of an app from a `.dmg` that does this, if he has one).
+Done: `uninstall` (plain `.app`, App Store, and the brew flow for a cask's app) also offers the folder named exactly after the app or its bundle ID in its maker's folder (`Application Support/Google/Chrome` for `com.google.Chrome`), ticked, labelled `name`/`bundle ID`; never the maker's folder itself or the rest in it; the usual other-app rules. `Leftovers.inMakersFolder` is the helpers' search made general (the helpers use it too, unchanged). Not in `leftovers`. Every earlier test unchanged (his condition). Installed as 2.3.0. Spec: `docs/goal.md` ("The app's folder in its maker's folder"); his answers and the tests: `docs/history.md`.
 
 ## Phase 16 — Cleanup (not started)
 

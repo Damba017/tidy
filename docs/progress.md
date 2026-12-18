@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-18 (late night): phase 15 built, not installed. `uninstall` (and the brew flow, for a cask's app) also offers the app's folder in its maker's folder (`Application Support/Google/Chrome` for `com.google.Chrome`), ticked as `name`/`bundle ID`; `Leftovers.inMakersFolder`, which the helpers now use too. His answers are in `docs/plan.md`. 219 tests (the 213 earlier ones left as they were). Dry-runs by the agent of his 7 apps without a container, with 2.2.0 and with the new build: the same (none of his apps has a folder in its maker's folder). Committed locally.
+2026-12-18 (late night): phase 15 closed. `uninstall` (and the brew flow, for a cask's app) also offers the app's folder in its maker's folder (`Application Support/Google/Chrome`), ticked. Agent's dry-runs of 7 apps: the same as 2.2.0; his: `whatsapp` the same, and with an empty `Application Support/hnc/Discord` he made (and removed) the new build showed only that on top. 219 tests. Installed as **2.3.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
 2026-12-18 (night): phase 14 closed. Before the brew question taydic names what brew will autoremove; afterwards their exact dotfiles (one separate block) and bottles (one `y/N`). `sqlite` → `sqlite3` and `cups` → `lpoptions` count as macOS's own tools. His dry-runs (run by the agent on his request): ffmpeg and yt-dlp, fine. 213 tests. Installed as **2.2.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
@@ -22,7 +22,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 15: his dry-runs (see the agent's message), then close it; version, install and push only when he says so. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
+No phase planned. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -32,7 +32,7 @@ Phase 15: his dry-runs (see the agent's message), then close it; version, instal
 
 ## Current state
 
-taydic **2.2.0** (2.1.0 plus what brew autoremoves: named beforehand, their dotfiles and bottles offered afterwards) is installed as `~/.local/bin/taydic` (in his PATH). In the repo: phase 15 on top, 219 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.3.0** (2.2.0 plus the app's folder in its maker's folder) is installed as `~/.local/bin/taydic` (in his PATH). 219 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 
@@ -44,3 +44,4 @@ taydic **2.2.0** (2.1.0 plus what brew autoremoves: named beforehand, their dotf
 - 12: helpers inside the app (2026-12-16): `Helpers.swift` (Chrome's GoogleUpdater and the like, same maker only, unticked, own block), a fix of the other-app rule (Claude Code URL Handler vs Claude.app); his real Chrome uninstall left only what's left on purpose. Installed as 2.0.0. Details: `docs/history.md`.
 - 13: bottles of formulae (2026-12-18): `BrewDownload.formula` (bottle + manifest per version, rebuilt ones too), in the brew flow and `leftovers`; before it the `launchctl bootout` logging; his real `leftovers fastfetch` (by the agent, his exception). Installed as 2.1.0. Details: `docs/history.md`.
 - 14: what brew autoremoves (2026-12-18): named before the brew question (`brew uninstall --dry-run`), afterwards their exact dotfiles and bottles offered (`brew list` before/after + Cellar check); `sqlite`/`cups` as macOS's own tools. Installed as 2.2.0. Details: `docs/history.md`.
+- 15: an app's folder in its maker's folder (2026-12-18): `Leftovers.inMakersFolder` (`Google/Chrome` for `com.google.Chrome`, exact names, ticked, only `uninstall` and the brew flow; the helpers use it too). Installed as 2.3.0. Details: `docs/history.md`.
