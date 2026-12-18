@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-18 (later): phase 13 built, not committed yet. `BrewDownload.formula`: a formula's bottle and manifest in Homebrew's cache folder (two links per version + their files in `downloads/`; rebuilt bottles `.bottle.1.tar.gz` too, his choice, from Homebrew's `bottle.rb`). Offered at the end of the brew flow for a formula, and in `leftovers` (cask and formula in one plan); a shared file is now compared by inode. 207 tests. Dry-runs `leftovers fastfetch` and `uninstall uv` OK; the real `leftovers fastfetch` (by the agent, his exception, `scripts/answer_once.py`): 4 moved, config kept. Next: commit (with the phase 13 plan docs), install and push when he says.
+2026-12-18 (later): phase 13 built and committed (`aa3ea61`). `BrewDownload.formula`: a formula's bottle and manifest in Homebrew's cache folder (two links per version + their files in `downloads/`; rebuilt bottles `.bottle.1.tar.gz` too, his choice, from Homebrew's `bottle.rb`). Offered at the end of the brew flow for a formula, and in `leftovers` (cask and formula in one plan); a shared file is now compared by inode. 207 tests. Dry-runs `leftovers fastfetch` and `uninstall uv` OK; the real `leftovers fastfetch` (by the agent, his exception, `scripts/answer_once.py`): 4 moved, config kept.
 
 2026-12-18: every `launchctl bootout` is now logged and shown under the plist (exit status + launchctl's first line; the log has the whole message). His tests: a fixture plist and his real `uninstall google-chrome`: both exit 5 = not loaded. 200 tests. Committed (`5f10d35`), not installed or pushed yet. Then his `brew upgrade` (6 bottles in the cache) and `uninstall fastfetch` (brew kept its bottle: the test case for phase 13). Details: `docs/history.md`, `docs/plan.md` phase 13.
 
@@ -20,7 +20,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 13: tested; commit after his OK, then install and push when he says (`5f10d35` isn't installed or pushed either). Phase 14 (Cleanup) only when he says the project is finished or abandoned.
+Phase 13: committed (`aa3ea61`); install (ask the version) and push when he says, then close the phase (`5f10d35` isn't installed or pushed either). Phase 14 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
