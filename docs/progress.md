@@ -20,7 +20,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 13: committed (`aa3ea61`); install (ask the version) and push when he says, then close the phase (`5f10d35` isn't installed or pushed either). Phase 14 (Cleanup) only when he says the project is finished or abandoned.
+Phase 13: committed and pushed (`aa3ea61`, `e856cd6`, with `5f10d35`); not installed yet (2.0.0 is; 2.1.0 proposed): install when he says, then close the phase (`5f10d35` isn't installed or pushed either). Phase 14 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
