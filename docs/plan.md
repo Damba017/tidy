@@ -91,7 +91,7 @@ Only when Damba says the project is finished or abandoned.
 
 ## Not planned (left open on purpose)
 
-Nothing else is planned. Left open: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"; he never types it), spotting protected app containers before the move (with Full Disk Access it doesn't happen to him), grouping the review list per folder too (the full paths help choosing), a license.
+Nothing else is planned. Left open: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"; he never types it), spotting protected app containers before the move (with Full Disk Access it doesn't happen to him), grouping the review list per folder too (the full paths help choosing).
 
 Out of scope (his call): the Dock item (Roblox put itself in his Dock; taydic leaves `com.apple.dock` alone), login items (`sfltool` showed nothing left; and 2026-12-18, again his call: not useful as long as macOS cleans them up itself, as it did with GoogleUpdater after the Chrome uninstall).
 

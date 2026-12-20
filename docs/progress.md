@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-20: MIT license added (his choice): `LICENSE`, copyright name `Damba017` (his choice), and a License section in the README. No code changed, no new version.
+
 2026-12-18 (late night): phase 15 closed. `uninstall` (and the brew flow, for a cask's app) also offers the app's folder in its maker's folder (`Application Support/Google/Chrome`), ticked. Agent's dry-runs of 7 apps: the same as 2.2.0; his: `whatsapp` the same, and with an empty `Application Support/hnc/Discord` he made (and removed) the new build showed only that on top. 219 tests. Installed as **2.3.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
 
 2026-12-18 (night): phase 14 closed. Before the brew question taydic names what brew will autoremove; afterwards their exact dotfiles (one separate block) and bottles (one `y/N`). `sqlite` → `sqlite3` and `cups` → `lpoptions` count as macOS's own tools. His dry-runs (run by the agent on his request): ffmpeg and yt-dlp, fine. 213 tests. Installed as **2.2.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
@@ -27,7 +29,7 @@ No phase planned. Phase 16 (Cleanup) only when he says the project is finished o
 ## Open issues
 
 - `taydic junk` "Large & old" judges packages (`.app`, `.photoslibrary`, …) of 100 MB–1 GB by access time, which any read of the folder resets (also `taydic junk` itself, and the test lab). Possible fix: Spotlight's "last opened". His call, later.
-- Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder, a license.
+- Left open on purpose: #8 of the final review (`taydic uninstall Foo.app` by name says "Nothing matches"), spotting protected app containers before the move, grouping the review list per folder.
 - `launchctl bootout` of a daemon (system domain, with sudo) never ran for real yet: watch the first time. The user domain is fine (his call, 2026-12-18): it ran with every Google launch agent taydic moved, and the real Chrome uninstall of 2026-12-18 went fine (exit 5 = not loaded, logged; exit 0 not seen yet, and a failed bootout never fails the move).
 
 ## Current state

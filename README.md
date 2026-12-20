@@ -131,3 +131,7 @@ swift test
 All tests work on fixtures in `/tmp/tidy-test` with a fake home and a fake Trash; none of them touches your real Trash, sudo, launchctl, tccutil or Homebrew. Two tests that do use the real Trash (with tiny test files only) run only with `TIDY_TRASH_TESTS=1`.
 
 The code is split into `Sources/TidyCore` (all the logic, testable without a terminal) and `Sources/tidy` (arguments, prompts and the terminal UI). `Remover.swift` is the only place that removes anything.
+
+## License
+
+[MIT](LICENSE)

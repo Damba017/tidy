@@ -89,7 +89,7 @@ Project-specific rules for tidy/taydic. The general rules (language, secrets, no
 - **Build:** `swift build -c release` → `.build/release/taydic`.
 - **Install:** copy to `~/.local/bin/taydic` — **only after Damba says yes**, every time: bump the version in `Sources/TidyCore/Version.swift` (ask which), `swift build -c release`, then `mkdir -p ~/.local/bin && cp .build/release/taydic ~/.local/bin/taydic`, then check with `cmp` and `~/.local/bin/taydic --version`.
   - `~/.local/bin` is in his PATH: he added `export PATH="$HOME/.local/bin:$PATH"` to `~/.zprofile` himself on 2026-10-19 (it also has brew's `shellenv` line; there's no `~/.zshrc`), and `which taydic` says `~/.local/bin/taydic`. macOS's own `/usr/bin/tidy` (HTML Tidy) is why the command isn't called tidy; the old `~/.local/bin/tidy` (0.1.0) is gone. Never `/usr/bin`: it's on the sealed system volume (SIP).
-- **Repo extras:** `README.md` (English, for anyone who wants to use it: features, safety rules, install, usage; keep it in step when commands change) and `assets/` (`logo.png` shown at the top of the README, `icon.png`). No license file yet: Damba's choice.
+- **Repo extras:** `README.md` (English, for anyone who wants to use it: features, safety rules, install, usage; keep it in step when commands change) and `assets/` (`logo.png` shown at the top of the README, `icon.png`). `LICENSE`: MIT, copyright `Damba017` (Damba's choice, 2026-12-20).
 
 ### Useful system APIs (so you don't reach for packages)
 - Fast directory scans: `getattrlistbulk` (much faster than `FileManager.enumerator` on big trees); fall back to `fts`/`opendir` if needed.
