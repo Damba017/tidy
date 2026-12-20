@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-20 (evening): phase 18 built, what Kruimel needs from TidyCore: `unknown` apps when brew fails or answers incompletely, every app of a cask is the cask's, `package` access for what only the command may use, `JunkList`. 265 tests, the old ones unchanged; 21 dry runs and screens the same as 2.4.0. Version bumped to **2.5.0** (his choice), **not installed, not pushed**: until then the installed 2.4.0 still calls a cask's app `manual` when brew fails. Waiting for his dry runs.
+2026-12-20 (evening): phase 18 closed: what Kruimel needs from TidyCore (one line below; details in `docs/history.md`). 265 tests. Installed as **2.5.0** (his choice), checked with `cmp` and `--version`, pushed. `unknown` stays strict (his call): while brew doesn't answer, an app like Godot can't be uninstalled either.
 
 2026-12-20 (later): phase 17 closed: the uninstall list and its plan come from TidyCore (one line below; details in `docs/history.md`). His dry runs of Telegram and UTM fine. 247 tests. Not installed: the command shows and does the same, so the version stays 2.4.0. Pushed.
 
@@ -30,7 +30,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-His dry runs of phase 18, then install 2.5.0 and push when he says so. After that the GUI (`~/tidy-gui`) can use `Candidates`, `UninstallList`, `JunkList` and `Remover.execute`; what has to change in its docs is in `docs/history.md` (phase 18). Phase 19 (Cleanup) only when he says the project is finished or abandoned.
+Nothing planned here. The GUI (`~/tidy-gui`) can use `Candidates`, `UninstallList`, `JunkList` and `Remover.execute`; what has to change in its docs is in `docs/history.md` (phase 18). Phase 19 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -40,7 +40,7 @@ His dry runs of phase 18, then install 2.5.0 and push when he says so. After tha
 
 ## Current state
 
-taydic **2.4.0** (2.3.0 plus the same-item check and a program never removing itself; `Remover.execute` for the GUI) is installed as `~/.local/bin/taydic` (in his PATH); the repo is ahead by phase 17, which changes nothing for the command. 247 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.5.0** (2.4.0 plus phases 17 and 18: `unknown` apps when brew doesn't answer, every app of a cask is the cask's; `UninstallList`, `JunkList` and `package` access for the GUI) is installed as `~/.local/bin/taydic` (in his PATH). 265 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 
@@ -55,3 +55,4 @@ taydic **2.4.0** (2.3.0 plus the same-item check and a program never removing it
 - 15: an app's folder in its maker's folder (2026-12-18): `Leftovers.inMakersFolder` (`Google/Chrome` for `com.google.Chrome`, exact names, ticked, only `uninstall` and the brew flow; the helpers use it too). Installed as 2.3.0. Details: `docs/history.md`.
 - 16: TidyCore ready for the GUI (2026-12-20): library product, `Remover.execute` (only paths in the plan, no sudo, nothing while a ticked app runs), device + inode checked before every move (the command too), a program never removes itself. Installed as 2.4.0. Details: `docs/history.md`.
 - 17: the uninstall list in TidyCore (2026-12-20): `UninstallList` (list + plan) and `ReviewList.group`, for the command and the GUI; the command's output unchanged. Not installed (still 2.4.0). Details: `docs/history.md`.
+- 18: what Kruimel needs from TidyCore (2026-12-20): `unknown` apps when brew fails or answers incompletely, every app of a cask is the cask's (`CaskApps.swift`), `package` access for what only the command may use, `JunkList`. Installed as 2.5.0. Details: `docs/history.md`.
