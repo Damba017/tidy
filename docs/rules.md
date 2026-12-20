@@ -66,7 +66,7 @@ A SwiftUI app that uses the `TidyCore` library product as a local package. The w
 
 What the core enforces:
 - Only exact paths of items in the plan (`item.path`, never a path the GUI made itself); any other path is refused and logged.
-- Never sudo: root items are skipped with a reason. So is a plist in a `LaunchDaemons` folder: only root can stop its job, and a plist never goes without its bootout.
+- Never sudo, and never half an uninstall (his call): a sure item in the plan that needs root (`plan.root`), selected or not, and nothing at all is done; `stopped` points to taydic in Terminal. A doubtful one is skipped with a reason. So is a plist in a `LaunchDaemons` folder: only root can stop its job, and a plist never goes without its bootout.
 - A ticked launch agent = bootout + move, no separate choice (his call). As in the command, a bootout that fails doesn't stop the move. Only the privacy reset is a choice of its own, off by default, and only for an app that's selected too.
 - A selected app that's still running (opened from there, a copy with the same bundle ID, or its executable as a process): nothing at all is done. Programs inside the app (a helper) don't count.
 - A home folder that isn't the account's (App Sandbox makes `NSHomeDirectory()` the container, so the denylist would guard the wrong folders): nothing at all is done.
@@ -77,7 +77,7 @@ What the GUI must do itself:
 - Quit the app → make the plan → show it → confirm → `execute` with that same plan, off the main thread.
 - Show from `plan.sure`, `plan.doubtful` (with `doubt.many` and `doubt.why`), `plan.root` and `plan.privacy`, not from its own list: what's inside a planned folder goes with it and isn't an item of its own.
 - Doubtful items start unticked, in a clearly marked section of their own on the confirmation screen (his call). This replaces, for the GUI only, the rule that they never go on the same "y" as the sure ones.
-- **An app that needs sudo is refused as a whole** (Damba, 2026-12-20), like every App Store app: the GUI offers nothing of it, not its leftovers either, and points to `taydic uninstall <name>` in Terminal. Never half an uninstall. It needs sudo when `plan.root` isn't empty: the app itself, or one of its sure leftovers (a daemon, a privileged helper). A doubtful item that needs root (`needs sudo` in a doubtful block) doesn't count: it's only a guess, so it just can't be ticked. Only that app is refused, so make one plan per app. Not enforced by the core yet: `execute` only skips the root items themselves.
+- **An app that needs sudo is refused as a whole** (Damba, 2026-12-20), like every App Store app: the GUI offers nothing of it, not its leftovers either, and points to `taydic uninstall <name>` in Terminal. Never half an uninstall. It needs sudo when `plan.root` isn't empty: the app itself, or one of its sure leftovers (a daemon, a privileged helper). A doubtful item that needs root (`needs sudo` in a doubtful block) doesn't count: it's only a guess, so it just can't be ticked. Only that app is refused, so make one plan per app; elsewhere (junk) leave items that need root out of the plan.
 - Homebrew packages never through `execute`: brew removes those.
 - Show `stopped`, `privacyProblems` and `logProblem` from the report too.
 

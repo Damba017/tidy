@@ -142,7 +142,8 @@ private func replace(_ path: String) throws {
     let fine = try fx.file("home/fine")
     let t = Transcript()
 
-    let report = execute(RemovalPlan(paths: [root, daemon, keychains, gone, fine], home: fx.home),
+    // The root item is only a guess here; a sure one stops everything, see below.
+    let report = execute(RemovalPlan(paths: [root, daemon, keychains, gone, fine], doubtful: [.fuzzy([root])], home: fx.home),
                          [root, daemon, keychains, gone, fine], in: fx, t)
 
     let outcomes = Dictionary(uniqueKeysWithValues: report.items.map { ($0.path, $0.outcome) })
@@ -152,6 +153,33 @@ private func replace(_ path: String) throws {
     #expect(outcomes[gone] == .skipped("not found"))
     #expect(t.events == ["trash \(fine)"])
     #expect([root, daemon, keychains].allSatisfy(Paths.exists))
+}
+
+@Test func executeNeverDoesHalfAnUninstall() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    // An app that's root's (like one from the App Store), and an ordinary app with a root leftover.
+    let app = try makeApp(fx, "home/Store/Foo.app")
+    let cache = try fx.file("home/Library/Caches/com.example.foo")
+    let mine = try makeApp(fx, "home/Applications/Bar.app", id: "com.example.bar")
+    let daemon = try fx.file("home/locked/com.example.bar.plist")
+    for folder in ["/Store", "/locked"] { chmod(fx.home + folder, 0o555) }
+    defer { for folder in ["/Store", "/locked"] { chmod(fx.home + folder, 0o755) } }
+    let t = Transcript()
+
+    for (paths, root) in [([app, cache], app), ([mine, daemon], daemon)] {
+        let plan = RemovalPlan(paths: paths, privacy: [reset(paths[0])], home: fx.home)
+        #expect(plan.root.map(\.path) == [root])
+        // Also when the root item itself isn't selected, and in a dry run.
+        for selected in [paths, paths.filter { $0 != root }] {
+            for dryRun in [true, false] {
+                let report = execute(plan, selected, reset: [], in: fx, t, dryRun: dryRun)
+                #expect(report.stopped == "\(Paths.display(root)) needs administrator rights (sudo); use taydic in Terminal")
+                #expect(report.items.isEmpty)
+            }
+        }
+    }
+    #expect(t.events.isEmpty && fx.trashed().isEmpty && [app, cache, mine, daemon].allSatisfy(Paths.exists))
 }
 
 @Test func executeRefusesProtectedPathsEvenIfThePlanSaysOtherwise() throws {

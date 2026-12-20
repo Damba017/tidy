@@ -54,8 +54,10 @@ extension Remover {
     /// Moves what's `selected` in `plan` to the Trash, with the same steps in the same order as `run`, and asks
     /// nothing: the caller has shown the plan and got a yes. Only exact paths of items in the plan; any other
     /// path is refused and logged. Never uses sudo: what needs it is skipped, and so is a launch daemon's plist,
-    /// whose job only root can stop. Does nothing at all while a selected app is still running, or when the home
-    /// folder isn't the real one (a sandboxed app): the denylist would then protect the wrong folders.
+    /// whose job only root can stop. Does nothing at all when a sure item in the plan needs root, selected or not:
+    /// that would be half an uninstall, so it's for `taydic` in Terminal (one plan per app, then). Nor while a
+    /// selected app is still running, or when the home folder isn't the real one (a sandboxed app): the denylist
+    /// would then protect the wrong folders.
     /// It blocks until it's done, so don't call it on the main thread.
     /// With `dryRun` it checks everything and changes nothing: nothing is moved, stopped, reset or logged.
     public static func execute(_ plan: RemovalPlan, selected: Selection, dryRun: Bool) -> Report {
@@ -96,6 +98,15 @@ extension Remover {
         for app in selected.resetPrivacy.subtracting(resets).sorted() {
             report.privacyProblems.append("\(app): refused (no reset in the plan, or the app itself isn't selected)")
             record { try log.failed(app, error: "privacy permissions: refused (no reset in the plan, or the app isn't selected)", sudo: false) }
+        }
+
+        // Never half an uninstall. Whatever is selected: leaving the root item out of it doesn't make it whole.
+        // A doubtful item that needs root is only a guess: it doesn't count, and is skipped below.
+        let root = plan.root
+        guard root.isEmpty else {
+            report.stopped = "\(root.map { Paths.display($0.path) }.joined(separator: ", ")) "
+                + "\(root.count == 1 ? "needs" : "need") administrator rights (sudo); use taydic in Terminal"
+            return report
         }
 
         // In the order of `run`: the sure items, then each doubtful block; then what only gets a reason.
