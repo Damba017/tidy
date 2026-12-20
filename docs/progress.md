@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-20: phase 16 closed: TidyCore ready for the GUI (one line below; details in `docs/history.md`). 237 tests, his dry runs and two real uninstalls fine. Committed locally; not pushed, not installed, version still 2.3.0: his call.
+2026-12-20: phase 16 closed: TidyCore ready for the GUI (one line below; details in `docs/history.md`). His dry runs and two real uninstalls fine. Then his extra rule: `execute` does nothing when a sure item in the plan needs sudo (never half an uninstall; taydic in Terminal does those). 238 tests. CLI and TUI compared with 2.3.0 again: the same. Installed as **2.4.0**, checked with `cmp` and `--version`, pushed.
 
 2026-12-20: MIT license added (his choice): `LICENSE`, copyright name `Damba017` (his choice), and a License section in the README. No code changed, no new version.
 
@@ -26,7 +26,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 17 (the uninstall list to TidyCore, see `docs/plan.md`), after a /clear. Pushing and installing phase 16: ask him. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
+Phase 17 (the uninstall list to TidyCore, see `docs/plan.md`), after a /clear. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -36,7 +36,7 @@ Phase 17 (the uninstall list to TidyCore, see `docs/plan.md`), after a /clear. P
 
 ## Current state
 
-taydic **2.3.0** (2.2.0 plus the app's folder in its maker's folder) is installed as `~/.local/bin/taydic` (in his PATH); phase 16 is in the repo, not installed yet. 237 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.4.0** (2.3.0 plus the same-item check and a program never removing itself; `Remover.execute` for the GUI) is installed as `~/.local/bin/taydic` (in his PATH). 238 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 
@@ -49,4 +49,4 @@ taydic **2.3.0** (2.2.0 plus the app's folder in its maker's folder) is installe
 - 13: bottles of formulae (2026-12-18): `BrewDownload.formula` (bottle + manifest per version, rebuilt ones too), in the brew flow and `leftovers`; before it the `launchctl bootout` logging; his real `leftovers fastfetch` (by the agent, his exception). Installed as 2.1.0. Details: `docs/history.md`.
 - 14: what brew autoremoves (2026-12-18): named before the brew question (`brew uninstall --dry-run`), afterwards their exact dotfiles and bottles offered (`brew list` before/after + Cellar check); `sqlite`/`cups` as macOS's own tools. Installed as 2.2.0. Details: `docs/history.md`.
 - 15: an app's folder in its maker's folder (2026-12-18): `Leftovers.inMakersFolder` (`Google/Chrome` for `com.google.Chrome`, exact names, ticked, only `uninstall` and the brew flow; the helpers use it too). Installed as 2.3.0. Details: `docs/history.md`.
-- 16: TidyCore ready for the GUI (2026-12-20): library product, `Remover.execute` (only paths in the plan, no sudo, nothing while a ticked app runs), device + inode checked before every move (the command too), a program never removes itself. Not installed yet. Details: `docs/history.md`.
+- 16: TidyCore ready for the GUI (2026-12-20): library product, `Remover.execute` (only paths in the plan, no sudo, nothing while a ticked app runs), device + inode checked before every move (the command too), a program never removes itself. Installed as 2.4.0. Details: `docs/history.md`.

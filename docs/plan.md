@@ -83,7 +83,7 @@ Done: `uninstall` (plain `.app`, App Store, and the brew flow for a cask's app) 
 
 ## Phase 16 — TidyCore ready for the GUI (done ✅ 2026-12-20)
 
-Done: `TidyCore` as a library product; `Remover.execute` next to `Remover.run` (shared steps, only paths in the plan, no sudo, nothing while a ticked app runs); device + inode checked before every move, for the command too; a program never removes itself. Spec: `docs/goal.md` ("For a GUI") and `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
+Done: `TidyCore` as a library product; `Remover.execute` next to `Remover.run` (shared steps, only paths in the plan, no sudo, nothing while a ticked app runs); device + inode checked before every move, for the command too; a program never removes itself. Installed as 2.4.0. Spec: `docs/goal.md` ("For a GUI") and `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
 
 ## Phase 17 — The uninstall list in TidyCore (not started, right after phase 16)
 
