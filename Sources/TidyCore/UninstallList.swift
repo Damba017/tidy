@@ -25,7 +25,7 @@ public struct UninstallList: Sendable {
 
     static func find(for candidates: [Candidate], home: String,
                      find: (App) -> (leftovers: [Leftover], notes: [String: String], kept: [String])) -> UninstallList {
-        UninstallList(apps: candidates.filter { $0.refusal == nil }.compactMap(\.app), home: home, find: find)
+        UninstallList(apps: candidates.filter { $0.source == .appStore || $0.source == .manual }.compactMap(\.app), home: home, find: find)
     }
 
     /// Same, with the home folder and the search passed in. No defaults on purpose, for the tests.
@@ -78,12 +78,8 @@ public struct UninstallList: Sendable {
 }
 
 extension Candidate {
-    /// Why taydic never removes this itself, or nil when it's an app it can.
+    /// Why an `.unknown` app can't be uninstalled now; nil for the others, Homebrew's too (brew removes those).
     public var refusal: String? {
-        switch source {
-        case .brewCask, .brewFormula: "\(name) is Homebrew's (\(package?.name ?? name)): brew removes it."
-        case .unknown: "\(name) can't be uninstalled now: it may be Homebrew's. " + (unknownReason ?? "")
-        case .appStore, .manual: nil
-        }
+        source == .unknown ? "\(name) can't be uninstalled now: it may be Homebrew's. " + (unknownReason ?? "") : nil
     }
 }

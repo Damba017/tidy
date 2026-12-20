@@ -246,8 +246,8 @@ private func sources(_ found: Candidates.Found) -> [String: Candidate.Source] {
     let list = UninstallList.find(for: candidates, home: fx.home) { _ in ([], [:], []) }
 
     #expect(list.paths == [fx.home + "/Applications/Mine.app"])
-    #expect(candidates.compactMap(\.refusal) == ["Maybe can't be uninstalled now: it may be Homebrew's. Homebrew didn't answer.",
-                                                 "Brews is Homebrew's (cask): brew removes it."])
+    #expect(candidates.map(\.refusal)
+        == [nil, "Maybe can't be uninstalled now: it may be Homebrew's. Homebrew didn't answer.", nil])
     #expect(list.plan(for: candidates.map(\.path), others: { _ in [] }).privacy.map(\.name) == ["Mine"])
 }
 
