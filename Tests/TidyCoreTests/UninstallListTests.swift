@@ -169,6 +169,24 @@ private struct Full {
     #expect(found.plan(for: found.paths, others: { _ in [] }).root.map(\.path) == [root])  // a GUI refuses this app
 }
 
+/// The command's whole way: the list, the plan of what's ticked in it, and then only that goes.
+@Test func onlyTheTickedPartOfTheListGoes() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let full = try Full(fx)
+    let found = list([full.app], in: fx)
+    let plan = found.plan(for: ReviewList(groups: found.groups).selectedPaths + [full.helper], others: { _ in [] })
+    let t = Transcript()
+    t.answers = [true, false]  // the sure items: yes, the privacy reset: no
+    t.choices = [.all]         // the helper's file
+
+    let result = run(plan, in: fx, t)
+
+    #expect(result.moved == 3 && result.failed == 0)
+    #expect(t.events == [full.app.path, full.prefs, full.helper].map { "trash " + $0 })
+    #expect(Paths.exists(full.fuzzy) && Paths.exists(full.dotfile))
+}
+
 /// A GUI's whole way: the list, the plan of all of it, and then only what's ticked goes.
 @Test func executeMovesOnlyTheTickedPartOfTheWholeUninstallPlan() throws {
     let fx = try Fixture()

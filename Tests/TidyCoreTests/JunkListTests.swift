@@ -81,6 +81,40 @@ private struct Full {
     #expect(list.plan(for: [file]).items.map(\.path) == [file])  // so a GUI plans what's ticked, not everything
 }
 
+@Test func junkListMarksWhatNeedsRoot() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cache = try fx.file("home/Library/Caches/tool/x")
+    // A folder that can't be written to: moving what's in it takes root.
+    let locked = try fx.file("home/Library/Logs/locked/tool.log")
+    let orphan = try fx.file("home/Library/Logs/locked/com.gone.other")
+    chmod(Paths.parent(locked), 0o555)
+    defer { chmod(Paths.parent(locked), 0o755) }
+
+    let list = junkList([item(cache, Junk.groupCaches, checked: true), item(locked, Junk.groupCaches, checked: true),
+                         item(orphan, Junk.groupOrphans, note: "high confidence")], in: fx)
+
+    #expect(list.groups.flatMap { $0.items.map(\.needsSudo) } == [false, true, true])
+    let plan = list.plan(for: [cache, locked, orphan])
+    #expect(plan.sure.map(\.path) == [cache] && plan.root.map(\.path) == [locked])
+    #expect(plan.doubtful.first?.items.map(\.path) == [orphan])  // still a guess, so not with the sure ones
+}
+
+@Test func anAppIsOneLargeItem() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    try fx.file("home/Applications/Big.app/Contents/MacOS/Big", bytes: 90_000)
+    try fx.file("home/Downloads/UPPER.APP/data", bytes: 60_000)
+    try fx.file("home/Downloads/film.mov", bytes: 30_000)
+    var options = JunkOptions()
+    options.minSize = 20_000
+
+    let walked = Junk.walk(home: fx.home, options: options, now: Date())
+
+    // The app itself, not what's in it.
+    #expect(walked.large.map { ($0.path as NSString).lastPathComponent } == ["Big.app", "UPPER.APP", "film.mov"])
+}
+
 @Test func withoutSudoNothingInTheListNeedsRoot() throws {
     let fx = try Fixture()
     defer { fx.remove() }

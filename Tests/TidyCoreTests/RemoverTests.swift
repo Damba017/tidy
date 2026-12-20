@@ -850,3 +850,85 @@ func realTrashMovesASymlinkNotWhatItPointsTo() throws {
     #expect(t.lines.contains { $0.hasPrefix("Dotfiles, asked separately") })
     #expect(fx.trashed().isEmpty)
 }
+
+// MARK: - More than one thing at once
+
+/// Foo.app with a launch agent, a fuzzy match and a dotfile, in another order than they go in.
+private func fooPlan(_ fx: Fixture) throws -> (app: String, agent: String, fuzzy: String, dotfile: String, plan: RemovalPlan) {
+    let app = try makeApp(fx, "home/Applications/Foo.app", bundleID: "com.example.foo")
+    let agent = try fx.file("home/Library/LaunchAgents/com.example.foo.plist")
+    let fuzzy = try fx.file("home/Library/Caches/foolike")
+    let dotfile = try fx.file("home/.config/foo")
+    return (app, agent, fuzzy, dotfile,
+            RemovalPlan(paths: [dotfile, fuzzy, app, agent], doubtful: [.fuzzy([fuzzy]), .dotfiles([dotfile])],
+                        privacy: [reset(app)], home: fx.home))
+}
+
+@Test func everyStepHappensAndIsLoggedInOrder() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try fooPlan(fx)
+    let t = Transcript()
+    t.answer = true
+    t.choices = [.all, .all]
+
+    let result = run(foo.plan, in: fx, t)
+
+    #expect(result.moved == 4 && result.failed == 0)
+    #expect(t.events == ["tccutil reset All com.example.foo", "trash \(foo.app)",
+                         "launchctl bootout gui/\(getuid()) \(foo.agent)", "trash \(foo.agent)",
+                         "trash \(foo.fuzzy)", "trash \(foo.dotfile)"])
+    #expect(try logLines(fx).map(\.first) == ["reset", "moved", "bootout", "moved", "moved", "moved"])
+}
+
+@Test func theRestStillGoesWhenTheAppStays() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try fooPlan(fx)
+    try FileManager.default.moveItem(atPath: foo.app, toPath: foo.app + ".old")
+    try makeApp(fx, "home/Applications/Foo.app", bundleID: "com.example.foo")  // another one by that name
+    let t = Transcript()
+    t.answer = true
+    t.choices = [.all, .all]
+
+    let result = run(foo.plan, in: fx, t)
+
+    #expect(result.moved == 3 && result.failed == 1 && Paths.exists(foo.app))
+    #expect(t.events.filter { $0.hasPrefix("trash") } == [foo.agent, foo.fuzzy, foo.dotfile].map { "trash " + $0 })
+    #expect(t.lines.contains { $0.hasPrefix("Done: 3 items (") && $0.hasSuffix("moved to the Trash, 1 failed (see above).") })
+}
+
+@Test func aFailedMoveAndAFailedResetOfOneAppBothCount() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let app = try fx.folder("apps/Foo.app")
+    let t = Transcript()
+    t.answer = true
+    t.tccutilResult = (1, "tccutil: No such bundle identifier")
+
+    let result = Remover.run(
+        RemovalPlan(paths: [app], privacy: [reset(app)], home: fx.home), dryRun: false, say: t.say, ask: t.ask,
+        choose: t.choose, log: fx.log, sudo: t.sudo, launchctl: t.launchctl, tccutil: t.tccutil,
+        trashItem: { _ in throw TidyError("short", detail: "the long story") })
+
+    #expect(result.failed == 2 && result.moved == 0 && Paths.exists(app))
+    #expect(t.lines.contains("    FAILED  Foo.app: short"))
+    #expect(t.lines.contains("    FAILED  privacy permissions of Foo: tccutil: No such bundle identifier"))
+    #expect(try logLines(fx).map(\.first) == ["failed", "failed"])
+    #expect(try String(contentsOfFile: fx.log.path, encoding: .utf8).contains("the long story"))
+}
+
+@Test func aLogThatCantBeWrittenIsSaidOnceAndStopsNothing() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let files = try [fx.file("home/a"), fx.file("home/b")]
+    try fx.folder("log")  // a folder where the log should be
+    let t = Transcript()
+    t.answer = true
+
+    let result = run(RemovalPlan(paths: files, home: fx.home), in: fx, t)
+
+    #expect(result.moved == 2 && result.failed == 0)
+    #expect(t.lines.filter { $0.hasPrefix("WARNING: can't open the log ") }.count == 1)
+    #expect(!t.lines.contains { $0.hasPrefix("Log: ") })
+}
