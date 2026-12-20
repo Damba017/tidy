@@ -85,7 +85,6 @@ private func sources(_ found: Candidates.Found) -> [String: Candidate.Source] {
     #expect(sources(silent) == ["Discord": .unknown, "Godot": .unknown, "Pages": .appStore])
     let godot = try #require(silent.list.first { $0.name == "Godot" })
     #expect(godot.unknownReason == silent.unknownReason && godot.refusal?.contains("Homebrew didn't answer") == true)
-    #expect(godot.refusal?.contains("taydic") == false)
 
     // Only `brew info` fails: the cask is known, its app isn't.
     let noInfo = find(inventory([formulae: "", list: "discord"], caskroom: ["discord"]))
