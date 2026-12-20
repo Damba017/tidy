@@ -53,10 +53,11 @@ extension Remover {
 
     /// Moves what's `selected` in `plan` to the Trash, with the same steps per item as `run`, and asks nothing:
     /// the caller has shown the plan and got a yes. Only exact paths of items in the plan; any other path is
-    /// refused and logged. Never uses sudo: what needs it is skipped, and so is a launch daemon's plist, whose job only root can stop. Does nothing at all when a sure item in the plan needs root, selected or not:
-    /// that would be half an uninstall, so it's for `taydic` in Terminal (one plan per app, then). Nor while a
-    /// selected app is still running, or when the home folder isn't the real one (a sandboxed app): the denylist
-    /// would then protect the wrong folders.
+    /// refused and logged. Never uses sudo: what needs it is skipped, and so is a launch daemon's plist, whose job
+    /// only root can stop. Does nothing at all when a sure item in the plan needs root, selected or not: that
+    /// would be half an uninstall, so it's for `taydic` in Terminal (one plan per app, then). Nor while a selected
+    /// app is still running, or when the home folder isn't the real one (a sandboxed app): the denylist would then
+    /// protect the wrong folders.
     /// In the plan of an uninstall (`UninstallList`) a selected app goes first, and when it stays, for whatever
     /// reason, the rest of the plan is skipped: its leftovers never go without it.
     /// It blocks until it's done, so don't call it on the main thread.
