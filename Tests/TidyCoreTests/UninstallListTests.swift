@@ -4,6 +4,11 @@ import Testing
 
 // The uninstall list and its plan (phase 17), the same for the command and a GUI, on fixtures with a fake home.
 
+extension UninstallList {
+    /// Every path in the list, ticked or not.
+    var paths: [String] { groups.flatMap { $0.items.map(\.path) } }
+}
+
 /// The list for `apps` with everything read from the fixture: no .pkg receipts, no tools of macOS's.
 private func list(_ apps: [App], in fx: Fixture, others: [App] = [], processes: [String] = []) -> UninstallList {
     UninstallList(apps: apps, home: fx.home) { app in

@@ -23,8 +23,6 @@ public struct JunkOptions: Sendable {
     public var crashReportDays = 30
     public var staleDays = 60                            // dev: project untouched this long
     public var orphanCacheDays = 21                      // orphans in the cache folder: untouched this long
-    /// large: .app bundles too. Off for a GUI that has apps in a list of their own, with the check for Homebrew.
-    public var includeApps = true
     public init() {}
 }
 
@@ -249,8 +247,7 @@ package enum Junk {
                     }
                 } else if packageExtensions.contains((name as NSString).pathExtension.lowercased()) {
                     fts_set(fts, entry, FTS_SKIP)
-                    let isApp = name.lowercased().hasSuffix(".app")
-                    if options.includeApps || !isApp, let st = entry.pointee.fts_statp?.pointee {
+                    if let st = entry.pointee.fts_statp?.pointee {
                         consider(path, size: Size.allocated(path), used: lastUsed(st))
                     }
                 }

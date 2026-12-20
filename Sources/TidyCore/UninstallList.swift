@@ -13,8 +13,6 @@ public struct UninstallList: Sendable {
     public let sipProtected: [String]
     /// What of the helpers' files stayed, and why (see `Helpers`): whole sentences.
     public let kept: [String]
-    /// Not in the list: what taydic doesn't remove itself, and why (see `find(for:)` with candidates): whole sentences.
-    public private(set) var refused: [String] = []
     /// The helper of each of its helpers' files, by path.
     let helperNotes: [String: String]
     let home: String
@@ -27,9 +25,7 @@ public struct UninstallList: Sendable {
 
     static func find(for candidates: [Candidate], home: String,
                      find: (App) -> (leftovers: [Leftover], notes: [String: String], kept: [String])) -> UninstallList {
-        var list = UninstallList(apps: candidates.filter { $0.refusal == nil }.compactMap(\.app), home: home, find: find)
-        list.refused = candidates.compactMap(\.refusal)
-        return list
+        UninstallList(apps: candidates.filter { $0.refusal == nil }.compactMap(\.app), home: home, find: find)
     }
 
     /// Same, with the home folder and the search passed in. No defaults on purpose, for the tests.
@@ -59,9 +55,6 @@ public struct UninstallList: Sendable {
         helperNotes = notes
         self.home = home
     }
-
-    /// Every path in the list, ticked or not.
-    public var paths: [String] { groups.flatMap { $0.items.map(\.path) } }
 
     /// The plan for `selected`: what's ticked in the list.
     /// The fuzzy matches, the dotfiles and the helpers' files get a block and a question each, and so does

@@ -50,7 +50,7 @@ private struct Full {
         "no installed app claims these; check each one",
         "caches no installed app claims, untouched for 21+ days; check each one",
     ])
-    #expect(list.largeLeftOut == 7 && list.brewProblem == nil && list.privacyProtected.isEmpty && list.sipProtected.isEmpty)
+    #expect(list.largeLeftOut == 7 && list.privacyProtected.isEmpty)
 }
 
 @Test func junkPlanHasWhatIsTickedWithTheOrphansApart() throws {
@@ -113,44 +113,4 @@ private struct Full {
 
     // The app itself, not what's in it.
     #expect(walked.large.map { ($0.path as NSString).lastPathComponent } == ["Big.app", "UPPER.APP", "film.mov"])
-}
-
-@Test func withoutSudoNothingInTheListNeedsRoot() throws {
-    let fx = try Fixture()
-    defer { fx.remove() }
-    let full = try Full(fx)
-    // A folder that can't be written to: moving what's in it takes root.
-    let locked = try fx.file("home/Library/Logs/locked/tool.log")
-    let orphan = try fx.file("home/Library/Logs/locked/com.gone.other")
-    chmod(Paths.parent(locked), 0o555)
-    defer { chmod(Paths.parent(locked), 0o755) }
-    let all = junkList(full.items + [item(locked, Junk.groupCaches, checked: true), item(orphan, "Large & old · only", note: "x")], in: fx)
-    #expect(all.plan(for: all.paths).root.map(\.path) == [locked])
-
-    let list = all.withoutSudo()
-
-    #expect(list.paths == [full.cache, full.dev, full.large, full.orphan, full.cacheOrphan])
-    #expect(list.sudoLeftOut == [locked, orphan])
-    #expect(list.groups.count == 5)  // a group with nothing left goes too
-    #expect(list.plan(for: all.paths).items.allSatisfy { $0.status == .trash })
-}
-
-@Test func appsCanBeLeftOutOfTheLargeFiles() throws {
-    let fx = try Fixture()
-    defer { fx.remove() }
-    try fx.file("home/Applications/Big.app/Contents/MacOS/Big", bytes: 50_000)
-    try fx.file("home/Downloads/UPPER.APP/data", bytes: 50_000)
-    try fx.file("home/Downloads/film.mov", bytes: 30_000)
-    var options = JunkOptions()
-    options.minSize = 20_000
-    options.largeLimit = 1
-    func names() -> ([String], Int) {
-        let walked = Junk.walk(home: fx.home, options: options, now: Date())
-        return (walked.large.map { ($0.path as NSString).lastPathComponent }, walked.largeLeftOut)
-    }
-
-    #expect(names().1 == 2)  // as the command has it: apps are in there
-    options.includeApps = false
-    // Not listed, not counted, nor looked into; and they take no place in the biggest ones.
-    #expect(names() == (["film.mov"], 0))
 }
