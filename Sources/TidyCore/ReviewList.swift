@@ -155,6 +155,38 @@ public struct ReviewList: Sendable {
     }
 }
 
+extension ReviewList {
+    /// One group of the list from these paths (shared by uninstall and leftovers).
+    /// Protected or missing paths never make it into the list; the ones macOS privacy protection
+    /// keeps taydic out of, and the ones SIP protects, are returned separately so the user hears about them.
+    public static func group(title: String, detail: String, entries: [(path: String, label: String, checked: Bool)])
+        -> (group: Group, privacyProtected: [String], sipProtected: [String]) {
+        group(title: title, detail: detail, entries: entries, home: Paths.home)
+    }
+
+    static func group(title: String, detail: String, entries: [(path: String, label: String, checked: Bool)], home: String)
+        -> (group: Group, privacyProtected: [String], sipProtected: [String]) {
+        var items: [Item] = []
+        var privacyProtected: [String] = []
+        var sipProtected: [String] = []
+        for (path, label, checked) in entries {
+            guard let planned = RemovalPlan(paths: [path], home: home).items.first else { continue }
+            switch planned.status {
+            case .trash, .sudo:
+                items.append(Item(path: planned.path, size: planned.size, label: label,
+                                  needsSudo: planned.status == .sudo, checked: checked))
+            case .blocked(RemovalPlan.privacyReason):
+                privacyProtected.append(planned.path)
+            case .blocked(Denylist.sipReason):
+                sipProtected.append(planned.path)
+            case .blocked, .missing:
+                break
+            }
+        }
+        return (Group(title: title, detail: detail, items: items), privacyProtected, sipProtected)
+    }
+}
+
 /// The list for `taydic uninstall` without names (apps and brew packages): type to filter, space to select.
 public struct AppPicker: Sendable {
     public let candidates: [Candidate]

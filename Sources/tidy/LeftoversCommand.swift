@@ -40,7 +40,7 @@ func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
     }
     show("Looking for leftovers of \"\(name)\"…")
     let found = LeftoverSearch.find(name, others: apps)
-    let (group, privacyProtected, sipProtected) = reviewGroup(
+    let (group, privacyProtected, sipProtected) = ReviewList.group(
         title: "Leftovers of \"\(name)\"", detail: "not installed any more",
         entries: found.map { ($0.path, $0.match.label, similar.isEmpty && $0.checkedByDefault) })
     let list = ReviewList(groups: [group])

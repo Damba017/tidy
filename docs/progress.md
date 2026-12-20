@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-20 (later): phase 17 built: `UninstallList` in TidyCore makes the uninstall list and its plan for the command and the GUI; `reviewGroup` is now `ReviewList.group`. 9 new tests (247); each of 13 mistakes put in a copy made a test fail. The old and new build gave the same output in 13 dry runs and 9 TUI runs. A throwaway package used the new API, dry run only. Not installed, not pushed, version still 2.4.0.
+
 2026-12-20: phase 16 closed: TidyCore ready for the GUI (one line below; details in `docs/history.md`). His dry runs and two real uninstalls fine. Then his extra rule: `execute` does nothing when a sure item in the plan needs sudo (never half an uninstall; taydic in Terminal does those). 238 tests. CLI and TUI compared with 2.3.0 again: the same. Installed as **2.4.0**, checked with `cmp` and `--version`, pushed.
 
 2026-12-20: MIT license added (his choice): `LICENSE`, copyright name `Damba017` (his choice), and a License section in the README. No code changed, no new version.
@@ -26,7 +28,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Phase 17 (the uninstall list to TidyCore, see `docs/plan.md`), after a /clear. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
+Damba's dry runs of phase 17, then close it (see `docs/plan.md`); push and install only when he says so. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 

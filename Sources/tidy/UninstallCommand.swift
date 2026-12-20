@@ -104,11 +104,8 @@ func runUninstall(names: [String], dryRun: Bool) -> Int32 {
 private func uninstallApps(_ apps: [App], dryRun: Bool, interactive: Bool, note: String?) -> Bool {
     show("")
     show("Looking for leftovers…")
-    let found = apps.map(group(for:))
-    let list = ReviewList(groups: found.map(\.group))
-    let privacyProtected = found.flatMap(\.privacyProtected)
-    let sipProtected = found.flatMap(\.sipProtected)
-    let helperNotes = found.reduce(into: [String: String]()) { all, one in all.merge(one.helperNotes) { first, _ in first } }
+    let found = UninstallList.find(for: apps)
+    let list = ReviewList(groups: found.groups)
     let selected: [String]
     if interactive {
         Terminal.start()
@@ -125,69 +122,21 @@ private func uninstallApps(_ apps: [App], dryRun: Bool, interactive: Bool, note:
         selected = list.selectedPaths
     }
     // What of the helpers' files stayed, and why (another app of the same maker, a program running from it).
-    let kept = found.flatMap(\.kept)
-    if !kept.isEmpty {
+    if !found.kept.isEmpty {
         show("")
-        kept.forEach(show)
+        found.kept.forEach(show)
     }
-    showSIPNote(sipProtected)
-    showPrivacyNotes(protected: privacyProtected, notSearched: Leftovers.unreadable(Leftovers.locations()))
+    showSIPNote(found.sipProtected)
+    showPrivacyNotes(protected: found.privacyProtected, notSearched: Leftovers.unreadable(Leftovers.locations()))
     guard !selected.isEmpty else {
         print("Nothing selected; no apps were changed.")
         return true
     }
 
-    // Ticked fuzzy matches get their own block and question in the plan, ticked dotfiles and helpers' files
-    // too, and so does resetting the privacy permissions of each app that goes (only when it does; the plan
-    // drops the others).
-    func labelled(_ match: Leftover.Match) -> [String] {
-        list.groups.flatMap { $0.items.filter { $0.label == match.label }.map(\.path) }
-    }
-    let helpers = Set(labelled(.helper))
-    let notes = Dictionary(helperNotes.map { (Paths.normalize($0.key), $0.value) }) { first, _ in first }
-        .filter { helpers.contains($0.key) }
-    let resets = apps.compactMap { Tccutil.reset(for: $0, others: Leftovers.otherApps(than: $0)) }
+    let plan = found.plan(for: selected)
     show("")
-    let result = Remover.run(RemovalPlan(paths: selected,
-                                         doubtful: [.fuzzy(labelled(.fuzzy)), .dotfiles(labelled(.dotfile)), .helpers(notes)],
-                                         privacy: resets), dryRun: dryRun,
-                             say: show, ask: ask, choose: choose)
+    let result = Remover.run(plan, dryRun: dryRun, say: show, ask: ask, choose: choose)
     return result.failed == 0
-}
-
-/// The app bundle plus everything it left behind, as one group of the review list, with the helper of each of
-/// its helpers' files and what of those stayed (see `Helpers`).
-private func group(for app: App)
-    -> (group: ReviewList.Group, privacyProtected: [String], sipProtected: [String], helperNotes: [String: String], kept: [String]) {
-    let found = Leftovers.find(for: app)
-    let group = reviewGroup(title: app.name, detail: "\(app.source.rawValue) · \(Paths.display(app.path))",
-                            entries: [(app.path, "app", true)] + found.leftovers.map { ($0.path, $0.match.label, $0.checkedByDefault) })
-    return (group.group, group.privacyProtected, group.sipProtected, found.notes, found.kept)
-}
-
-/// One group of the review list from these paths (shared by uninstall and leftovers).
-/// Protected or missing paths never make it into the list; the ones macOS privacy protection
-/// keeps taydic out of, and the ones SIP protects, are returned separately so the user hears about them.
-func reviewGroup(title: String, detail: String, entries: [(path: String, label: String, checked: Bool)])
-    -> (group: ReviewList.Group, privacyProtected: [String], sipProtected: [String]) {
-    var items: [ReviewList.Item] = []
-    var privacyProtected: [String] = []
-    var sipProtected: [String] = []
-    for (path, label, checked) in entries {
-        guard let planned = RemovalPlan(paths: [path]).items.first else { continue }
-        switch planned.status {
-        case .trash, .sudo:
-            items.append(ReviewList.Item(path: planned.path, size: planned.size, label: label,
-                                         needsSudo: planned.status == .sudo, checked: checked))
-        case .blocked(RemovalPlan.privacyReason):
-            privacyProtected.append(planned.path)
-        case .blocked(Denylist.sipReason):
-            sipProtected.append(planned.path)
-        case .blocked, .missing:
-            break
-        }
-    }
-    return (ReviewList.Group(title: title, detail: detail, items: items), privacyProtected, sipProtected)
 }
 
 /// Several candidates match `name`: let the user pick one by number.
