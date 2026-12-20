@@ -2,8 +2,7 @@ import Foundation
 
 package enum Trash {
     /// Moves `path` to the Trash and returns where it ended up.
-    /// Refuses anything on the denylist, whoever calls it. Not public: programs that use TidyCore remove
-    /// things through `Remover` only.
+    /// Refuses anything on the denylist, whoever calls it.
     /// The denylist check always runs here; only the final move is `trashItem`,
     /// which tests replace so they can never reach the real Trash.
     /// Errors say why in a few words; macOS's own (long) message is their `detail`, for the log.

@@ -1,10 +1,10 @@
 import Foundation
 
-/// What `uninstall` offers for one or more apps, and the plan for what's chosen from it: the same for the
-/// command and a GUI. Finding and planning only read. Quit the apps first: an app that quits rewrites its
-/// settings file, and the plan would then be about the old one.
+/// What `uninstall` offers for one or more apps, and the plan for what's chosen from it. Finding and planning
+/// only read. Quit the apps first: an app that quits rewrites its settings file, and the plan would then be
+/// about the old one.
 public struct UninstallList: Sendable {
-    public let apps: [App]
+    let apps: [App]
     /// Per app: its bundle plus everything it left behind, with each item's label and whether it starts ticked.
     public let groups: [ReviewList.Group]
     /// Not in the list: macOS privacy protection keeps taydic out of these (no Full Disk Access).

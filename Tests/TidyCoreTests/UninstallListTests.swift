@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TidyCore
 
-// The uninstall list and its plan (phase 17), the same for the command and a GUI, on fixtures with a fake home.
+// The uninstall list and its plan (phase 17), on fixtures with a fake home.
 
 extension UninstallList {
     /// Every path in the list, ticked or not.
@@ -171,7 +171,7 @@ private struct Full {
     let found = list(app, [Leftover(path: root, match: .bundleID)], in: fx)
 
     #expect(found.groups[0].items.map(\.needsSudo) == [false, true])
-    #expect(found.plan(for: found.paths, others: { _ in [] }).root.map(\.path) == [root])  // a GUI refuses this app
+    #expect(found.plan(for: found.paths, others: { _ in [] }).root.map(\.path) == [root])
 }
 
 /// The command's whole way: the list, the plan of what's ticked in it, and then only that goes.

@@ -1,7 +1,6 @@
 import Foundation
 
-/// What `junk` offers, grouped and measured, and the plan for what's chosen from it: the same for the command and
-/// a GUI. Finding and planning only read.
+/// What `junk` offers, grouped and measured, and the plan for what's chosen from it. Measuring and planning only read.
 public struct JunkList: Sendable {
     /// Caches & logs, Dev junk, Large & old per folder, Orphans; each item with its label and whether it starts ticked.
     public let groups: [ReviewList.Group]
@@ -48,10 +47,10 @@ public struct JunkList: Sendable {
     }
 
     /// Every path in the list, ticked or not.
-    public var paths: [String] { groups.flatMap { $0.items.map(\.path) } }
+    var paths: [String] { groups.flatMap { $0.items.map(\.path) } }
 
-    /// The plan for `selected`: what's ticked, also in a GUI. Anything else is left out. Not for all of `paths`, as
-    /// with `UninstallList`: a large file can lie in a cache folder that's in the list too, and goes along with it.
+    /// The plan for `selected`: what's ticked. Anything that isn't in the list is left out. A large file in a cache
+    /// folder that's ticked too is no item of its own: it goes along with that folder.
     /// The orphans get a block and a question of their own.
     public func plan(for selected: [String]) -> RemovalPlan {
         let known = Set(paths)

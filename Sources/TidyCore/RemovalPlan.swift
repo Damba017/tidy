@@ -63,8 +63,8 @@ public struct RemovalPlan: Sendable {
         public let paths: [String]
         let one: String
         /// "fuzzy matches", and why they're doubtful.
-        public let many: String
-        public let why: String
+        let many: String
+        let why: String
         let notes: [String: String]
 
         /// Uninstall leftovers that only matched because their name looks like the app's.
@@ -193,9 +193,9 @@ public struct RemovalPlan: Sendable {
     }
 
     /// First question: sure items that can go to the Trash without root.
-    public var sure: [Item] { Self.byFolder(items.filter { $0.status == .trash && !$0.isDoubtful }) }
+    var sure: [Item] { Self.byFolder(items.filter { $0.status == .trash && !$0.isDoubtful }) }
     /// Then one question per doubtful block, in order: its items, with or without root. Empty blocks are left out.
-    public var doubtful: [(doubt: Doubtful, items: [Item])] {
+    var doubtful: [(doubt: Doubtful, items: [Item])] {
         let movable = items.filter { $0.status == .trash || $0.status == .sudo }
         let blocks = Set(movable.compactMap(\.doubt)).sorted()
         return blocks.map { index in
@@ -203,7 +203,7 @@ public struct RemovalPlan: Sendable {
         }
     }
     /// Last question: sure items that need root.
-    public var root: [Item] { Self.byFolder(items.filter { $0.status == .sudo && !$0.isDoubtful }) }
+    var root: [Item] { Self.byFolder(items.filter { $0.status == .sudo && !$0.isDoubtful }) }
 
     /// `items` with the ones in the same folder together, the order the plan shows them in (and moves them in).
     static func byFolder(_ items: [Item]) -> [Item] {

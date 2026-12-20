@@ -16,7 +16,7 @@ public struct Candidate: Sendable, Equatable {
     public let app: App?
     public let package: BrewPackage?
     /// Only for `.unknown`: why taydic can't tell whether a cask installed it, in whole sentences.
-    public let unknownReason: String?
+    let unknownReason: String?
 
     public var name: String { app?.name ?? package?.name ?? "" }
     public var path: String { app?.path ?? package.map(Brew.location) ?? "" }

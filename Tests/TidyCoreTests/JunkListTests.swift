@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TidyCore
 
-// The junk list and its plan (phase 18), the same for the command and a GUI, on fixtures with a fake home.
+// The junk list and its plan (phase 18), on fixtures with a fake home.
 
 private func item(_ path: String, _ group: String, checked: Bool = false, note: String? = nil) -> JunkItem {
     JunkItem(path: path, label: "label", group: group, checked: checked, note: note)
@@ -78,7 +78,7 @@ private struct Full {
     let list = junkList([item(cache, Junk.groupDev, checked: true), item(file, "Large & old · .cache")], in: fx)
 
     #expect(list.plan(for: [cache, file]).items.map(\.path) == [cache])
-    #expect(list.plan(for: [file]).items.map(\.path) == [file])  // so a GUI plans what's ticked, not everything
+    #expect(list.plan(for: [file]).items.map(\.path) == [file])
 }
 
 @Test func junkListMarksWhatNeedsRoot() throws {

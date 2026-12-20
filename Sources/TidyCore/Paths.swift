@@ -16,7 +16,7 @@ public enum Paths {
 
     /// The program that's running now, which may never remove itself: its executable, and the .app around it if
     /// there is one. Asked again every time: macOS knows where it is, also after it was moved.
-    public static var ownProgram: [String] {
+    static var ownProgram: [String] {
         var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))  // PROC_PIDPATHINFO_MAXSIZE
         let path = proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0
             ? String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
