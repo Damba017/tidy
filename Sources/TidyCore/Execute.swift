@@ -22,7 +22,7 @@ extension Remover {
             case moved(to: String)
             /// Only in a dry run.
             case wouldMove
-            /// Never tried: it needs administrator rights, is protected or wasn't there.
+            /// Never tried: it needs administrator rights, is protected, wasn't there, or its app stayed.
             case skipped(String)
             /// Tried, but it stayed; also when it changed since the plan was made.
             case failed(String)
@@ -51,13 +51,14 @@ extension Remover {
         public var bytes: Int64 { moved.reduce(0) { $0 + $1.size } }
     }
 
-    /// Moves what's `selected` in `plan` to the Trash, with the same steps in the same order as `run`, and asks
-    /// nothing: the caller has shown the plan and got a yes. Only exact paths of items in the plan; any other
-    /// path is refused and logged. Never uses sudo: what needs it is skipped, and so is a launch daemon's plist,
-    /// whose job only root can stop. Does nothing at all when a sure item in the plan needs root, selected or not:
+    /// Moves what's `selected` in `plan` to the Trash, with the same steps per item as `run`, and asks nothing:
+    /// the caller has shown the plan and got a yes. Only exact paths of items in the plan; any other path is
+    /// refused and logged. Never uses sudo: what needs it is skipped, and so is a launch daemon's plist, whose job only root can stop. Does nothing at all when a sure item in the plan needs root, selected or not:
     /// that would be half an uninstall, so it's for `taydic` in Terminal (one plan per app, then). Nor while a
     /// selected app is still running, or when the home folder isn't the real one (a sandboxed app): the denylist
     /// would then protect the wrong folders.
+    /// In the plan of an uninstall (`UninstallList`) a selected app goes first, and when it stays, for whatever
+    /// reason, the rest of the plan is skipped: its leftovers never go without it.
     /// It blocks until it's done, so don't call it on the main thread.
     /// With `dryRun` it checks everything and changes nothing: nothing is moved, stopped, reset or logged.
     public static func execute(_ plan: RemovalPlan, selected: Selection, dryRun: Bool) -> Report {
@@ -109,10 +110,13 @@ extension Remover {
             return report
         }
 
-        // In the order of `run`: the sure items, then each doubtful block; then what only gets a reason.
+        /// Whether an app that this plan uninstalls goes with `path`: the app itself, or a folder it's in.
+        func takesApp(_ path: String) -> Bool { plan.apps.contains { $0 == path || $0.hasPrefix(path + "/") } }
+        // The app first, then in the order of `run`: the sure items, then each doubtful block; then what only gets a reason.
         var seen = Set<String>()
-        let items = (plan.sure + plan.doubtful.flatMap(\.items) + plan.items)
+        let ordered = (plan.sure + plan.doubtful.flatMap(\.items) + plan.items)
             .filter { selected.paths.contains($0.path) && seen.insert($0.path).inserted }
+        let items = ordered.filter { takesApp($0.path) } + ordered.filter { !takesApp($0.path) }
         // Also an app that itself would be skipped (root): its other files may be in the selection.
         let running = runningNames(of: items.map(\.path), runningApps: runningApps(), processes: processes())
         guard running.isEmpty else {
@@ -120,11 +124,17 @@ extension Remover {
             return report
         }
 
+        // The selected app that stays; nothing more is tried then. One that was refused above stays too.
+        var stayed = plan.apps.first { selected.paths.contains($0) && !planned.contains($0) }
         for item in items {
             func add(_ outcome: Report.Outcome, _ step: Step = Step()) {
                 report.items.append(.init(path: item.path, size: item.size, outcome: outcome,
                                           job: step.job?.trimmingCharacters(in: .whitespaces),
                                           privacy: step.reset?.line.trimmingCharacters(in: .whitespaces)))
+                switch outcome {
+                case .moved, .wouldMove: break
+                case .skipped, .failed, .refused: if stayed == nil, takesApp(item.path) { stayed = item.path }
+                }
             }
             switch item.status {
             case .sudo:
@@ -135,6 +145,8 @@ extension Remover {
                 add(.skipped("not found"))
             case .trash where Launchctl.domain(of: item.path) == .system:
                 add(.skipped("only an administrator can stop its launchd job"))
+            case .trash where stayed != nil:
+                add(.skipped("\(((stayed ?? "") as NSString).lastPathComponent) itself can't be moved"))
             case .trash where dryRun:
                 do {
                     try plan.check(item)

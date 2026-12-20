@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-20 (night): for Kruimel, `Remover.execute` moves a ticked app first, and when it stays, the rest of that plan is skipped with a reason (dry run too). The plan names its apps (`RemovalPlan.apps`, set by `UninstallList`); junk plans and `Remover.run` unchanged. 276 tests, the old ones unchanged; 12 mistakes put in a copy, all caught (one only after an extra test). 16 dry runs and TUI screens the same as 2.5.0. Version stays 2.5.0: not installed, not pushed. Not tried for real: macOS refusing a move (only with a fake).
+
 2026-12-20 (evening): phase 18 closed: what Kruimel needs from TidyCore (one line below; details in `docs/history.md`). 265 tests. Installed as **2.5.0** (his choice), checked with `cmp` and `--version`, pushed. `unknown` stays strict (his call): while brew doesn't answer, an app like Godot can't be uninstalled either.
 
 2026-12-20 (later): phase 17 closed: the uninstall list and its plan come from TidyCore (one line below; details in `docs/history.md`). His dry runs of Telegram and UTM fine. 247 tests. Not installed: the command shows and does the same, so the version stays 2.4.0. Pushed.
@@ -40,7 +42,7 @@ Nothing planned here. The GUI (`~/tidy-gui`) can use `Candidates`, `UninstallLis
 
 ## Current state
 
-taydic **2.5.0** (2.4.0 plus phases 17 and 18: `unknown` apps when brew doesn't answer, every app of a cask is the cask's; `UninstallList`, `JunkList` and `package` access for the GUI) is installed as `~/.local/bin/taydic` (in his PATH). 265 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.5.0** (2.4.0 plus phases 17 and 18: `unknown` apps when brew doesn't answer, every app of a cask is the cask's; `UninstallList`, `JunkList` and `package` access for the GUI) is installed as `~/.local/bin/taydic` (in his PATH). 276 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 

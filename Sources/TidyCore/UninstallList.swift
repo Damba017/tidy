@@ -81,7 +81,8 @@ public struct UninstallList: Sendable {
             .filter { helpers.contains($0.key) }
         return RemovalPlan(paths: selected,
                            doubtful: [.fuzzy(labelled(.fuzzy)), .dotfiles(labelled(.dotfile)), .helpers(notes)],
-                           privacy: apps.compactMap { Tccutil.reset(for: $0, others: others($0)) }, home: home)
+                           privacy: apps.compactMap { Tccutil.reset(for: $0, others: others($0)) },
+                           apps: apps.map(\.path), home: home)
     }
 }
 

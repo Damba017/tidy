@@ -131,6 +131,9 @@ public struct RemovalPlan: Sendable {
     let doubts: [Doubtful]
     /// Only for apps that are in the plan and can be moved.
     public let privacy: [PrivacyReset]
+    /// The app bundles this plan is the uninstall of (see `UninstallList`), in the plan or not; none for junk and
+    /// loose leftovers. Only `Remover.execute` looks at them: when the app stays, so does the rest.
+    let apps: [String]
 
     /// `doubtful`: the paths among `paths` that are only a guess, in blocks (fuzzy matches, dotfiles). Each
     /// block gets its own place in the plan and its own question, in this order, so they never go along on
@@ -142,7 +145,7 @@ public struct RemovalPlan: Sendable {
 
     /// `notes`: shown next to those items, sure or doubtful, after the doubtful ones' own.
     init(paths: [String], doubtful: [Doubtful] = [], privacy: [PrivacyReset] = [], notes extra: [String: String] = [:],
-         home: String, own: [String] = Paths.ownProgram) {
+         apps: [String] = [], home: String, own: [String] = Paths.ownProgram) {
         let notes = Dictionary((doubtful.flatMap { $0.notes.map { $0 } } + extra.map { $0 }).map { (Paths.normalize($0.key), $0.value) },
                                uniquingKeysWith: { a, _ in a })
         var guesses: [String: Int] = [:]
@@ -171,15 +174,18 @@ public struct RemovalPlan: Sendable {
         }
         let movable = Set(items.filter { $0.status == .trash || $0.status == .sudo }.map(\.path))
         let resets = privacy.map { PrivacyReset(app: Paths.normalize($0.app), name: $0.name, bundleID: $0.bundleID) }
-        self.init(items: items, home: home, own: own, doubts: doubtful, privacy: resets.filter { movable.contains($0.app) })
+        self.init(items: items, home: home, own: own, doubts: doubtful, privacy: resets.filter { movable.contains($0.app) },
+                  apps: apps.map(Paths.normalize))
     }
 
-    init(items: [Item], home: String, own: [String] = Paths.ownProgram, doubts: [Doubtful] = [], privacy: [PrivacyReset] = []) {
+    init(items: [Item], home: String, own: [String] = Paths.ownProgram, doubts: [Doubtful] = [], privacy: [PrivacyReset] = [],
+         apps: [String] = []) {
         self.items = items
         self.home = home
         self.own = own
         self.doubts = doubts
         self.privacy = privacy
+        self.apps = apps
     }
 
     /// Throws when `item` may not go (the denylist), or isn't the same item any more as when the plan was made.

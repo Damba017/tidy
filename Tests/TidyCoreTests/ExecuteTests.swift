@@ -7,12 +7,13 @@ import Testing
 /// Runs `execute` inside a fixture: fake Trash, launchctl and tccutil, log in the fixture, nothing running.
 private func execute(_ plan: RemovalPlan, _ paths: [String], reset: Set<String> = [], in fx: Fixture, _ t: Transcript,
                      dryRun: Bool = false, home: String? = nil, apps: [(id: String, path: String)] = [],
-                     processes: [String] = []) -> Remover.Report {
+                     processes: [String] = [], failing: Set<String> = []) -> Remover.Report {
     Remover.execute(
         plan, selected: .init(paths: Set(paths), resetPrivacy: reset), dryRun: dryRun, accountHome: home ?? fx.home,
         runningApps: { apps }, processes: { processes }, log: fx.log, launchctl: t.launchctl, tccutil: t.tccutil,
         trashItem: { path in
             t.events.append("trash " + path)
+            if failing.contains(path) { throw TidyError("macOS said no") }
             return try fx.trash(path)
         })
 }
@@ -270,6 +271,193 @@ private func replace(_ path: String) throws {
     #expect(report.items.map(\.outcome) == [.failed("short")])
     #expect(report.privacyProblems.count == 1)
     #expect(logText(fx).contains("the long story") && report.moved.isEmpty && Paths.exists(app))
+}
+
+// MARK: - The app stays, so the rest stays
+
+/// Foo.app with a launch agent, a cache, a fuzzy match and a dotfile, in a plan that uninstalls it; the app is last in it.
+private struct Uninstall {
+    let app, agent, cache, fuzzy, dotfile: String
+    let home: String
+    var rest: [String] { [agent, cache, fuzzy, dotfile] }
+    var all: [String] { rest + [app] }
+    /// What every leftover that's skipped for the app says.
+    let reason = Remover.Report.Outcome.skipped("Foo.app itself can't be moved")
+
+    init(_ fx: Fixture) throws {
+        agent = try fx.file("home/Library/LaunchAgents/com.example.foo.plist")
+        cache = try fx.file("home/Library/Caches/com.example.foo")
+        fuzzy = try fx.file("home/Library/Caches/foolike")
+        dotfile = try fx.file("home/.config/foo")
+        app = try makeApp(fx)
+        home = fx.home
+    }
+
+    func plan(_ paths: [String]? = nil) -> RemovalPlan {
+        RemovalPlan(paths: paths ?? all, doubtful: [.fuzzy([fuzzy]), .dotfiles([dotfile])], privacy: [reset(app)],
+                    apps: [app], home: home)
+    }
+}
+
+@Test func theAppGoesBeforeItsLeftovers() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try Uninstall(fx)
+    let t = Transcript()
+
+    let dry = execute(foo.plan(), foo.all, in: fx, t, dryRun: true)
+    #expect(dry.items.map(\.path) == [foo.app] + foo.rest && dry.items.allSatisfy { $0.outcome == .wouldMove })
+
+    let report = execute(foo.plan(), foo.all, in: fx, t)
+    #expect(report.moved.map(\.path) == [foo.app] + foo.rest)
+    #expect(t.events.first == "trash \(foo.app)")
+}
+
+@Test func whenTheAppCantBeMovedNothingElseIsTouched() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try Uninstall(fx)
+    let t = Transcript()
+
+    let report = execute(foo.plan(), foo.all, in: fx, t, failing: [foo.app])
+
+    #expect(report.stopped == nil && report.moved.isEmpty)
+    #expect(report.items.map(\.path) == [foo.app] + foo.rest)
+    #expect(report.items.map(\.outcome) == [.failed("macOS said no")] + foo.rest.map { _ in foo.reason })
+    #expect(t.events == ["trash \(foo.app)"])  // no launchd job stopped either
+    #expect(logged(fx) == ["failed"] && fx.trashed().isEmpty && foo.all.allSatisfy(Paths.exists))
+}
+
+@Test func whenTheAppChangedOrWentSinceThePlanNothingElseIsTouched() throws {
+    for (replaced, why) in [(true, "changed since the plan was made; try again"), (false, "gone since the plan was made")] {
+        let fx = try Fixture()
+        defer { fx.remove() }
+        let foo = try Uninstall(fx)
+        let plan = foo.plan()
+        try FileManager.default.moveItem(atPath: foo.app, toPath: foo.app + ".old")
+        if replaced { _ = try makeApp(fx) }
+        let t = Transcript()
+
+        // A dry run says the same.
+        for dryRun in [true, false] {
+            let report = execute(plan, foo.all, reset: [foo.app], in: fx, t, dryRun: dryRun)
+            #expect(report.items.map(\.path) == [foo.app] + foo.rest)
+            #expect(report.items.map(\.outcome) == [.failed(why)] + foo.rest.map { _ in foo.reason })
+        }
+        #expect(t.events.isEmpty && foo.rest.allSatisfy(Paths.exists))
+    }
+}
+
+@Test func whenTheAppIsProtectedMissingOrNotInThePlanNothingElseIsTouched() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try Uninstall(fx)
+    let t = Transcript()
+    func check(_ plan: RemovalPlan, _ outcome: Remover.Report.Outcome) {
+        for dryRun in [true, false] {
+            let report = execute(plan, foo.all, in: fx, t, dryRun: dryRun)
+            #expect(report.items.map(\.path) == [foo.app] + foo.rest)
+            #expect(report.items.map(\.outcome) == [outcome] + foo.rest.map { _ in foo.reason })
+        }
+    }
+
+    check(foo.plan(foo.rest), .refused("not in the plan"))
+    chflags(foo.app, UInt32(UF_IMMUTABLE))
+    check(foo.plan(), .skipped("protected: locked"))
+    chflags(foo.app, 0)
+    try FileManager.default.moveItem(atPath: foo.app, toPath: foo.app + ".old")
+    check(foo.plan(), .skipped("not found"))
+    #expect(t.events.isEmpty && foo.rest.allSatisfy(Paths.exists))
+}
+
+@Test func aLeftoverSkippedForItsOwnReasonKeepsIt() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try Uninstall(fx)
+    let keychains = try fx.folder("home/Library/Keychains")
+    let plan = foo.plan([foo.cache, keychains, foo.app])
+
+    let report = execute(plan, [foo.cache, keychains, foo.app], in: fx, Transcript(), failing: [foo.app])
+
+    #expect(report.items.map(\.outcome) == [.failed("macOS said no"), foo.reason, .skipped("protected: keychains")])
+}
+
+@Test func aFolderWithTheAppInItCountsAsTheApp() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let app = try makeApp(fx, "home/Library/Application Support/Foo/Foo.app")
+    let folder = Paths.parent(app)
+    let cache = try fx.file("home/Library/Caches/com.example.foo")
+    let plan = RemovalPlan(paths: [cache, app, folder], apps: [app], home: fx.home)
+    #expect(plan.items.map(\.path) == [cache, folder])
+
+    let report = execute(plan, [cache, folder], in: fx, Transcript(), failing: [folder])
+
+    #expect(report.items.map(\.path) == [folder, cache])
+    #expect(report.items.map(\.outcome) == [.failed("macOS said no"), .skipped("Foo itself can't be moved")])
+    #expect(Paths.exists(cache))
+}
+
+@Test func somethingNamedAlmostLikeTheAppIsntTheApp() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let app = try makeApp(fx)
+    let beside = try fx.folder("home/Applications/Foo")  // the start of the app's path, but not a folder it's in
+    let plan = RemovalPlan(paths: [beside, app], apps: [app], home: fx.home)
+
+    let report = execute(plan, [beside, app], in: fx, Transcript(), failing: [beside])
+
+    #expect(report.items.map(\.path) == [app, beside] && report.moved.map(\.path) == [app])
+    #expect(execute(RemovalPlan(paths: [beside], apps: [app], home: fx.home), [beside], in: fx, Transcript()).moved.count == 1)
+}
+
+@Test func aFailureOfSomethingElseStopsNothing() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let foo = try Uninstall(fx)
+    let t = Transcript()
+
+    // The app isn't ticked: only its leftovers go, whatever happens to one of them.
+    let without = execute(foo.plan(), [foo.agent, foo.cache, foo.fuzzy], in: fx, t, failing: [foo.agent])
+    #expect(without.moved.map(\.path) == [foo.cache, foo.fuzzy] && Paths.exists(foo.app))
+    // The app is gone already when the next one fails.
+    let with = execute(foo.plan(), [foo.app, foo.agent, foo.dotfile], in: fx, t, failing: [foo.agent])
+    #expect(with.moved.map(\.path) == [foo.app, foo.dotfile])
+}
+
+@Test func aJunkPlanGoesOnAfterAFailureInItsOwnOrder() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let cache = try fx.file("home/Library/Caches/junk")
+    let app = try makeApp(fx)  // `junk large` can list an app: there it's an item like any other
+    let last = try fx.file("home/Downloads/large")
+    let items = [cache, app, last].map { JunkItem(path: $0, label: "large", group: "Large & old", checked: true, note: nil) }
+    let plan = JunkList(.init(items: items), options: JunkOptions(), home: fx.home).plan(for: [cache, app, last])
+
+    let report = execute(plan, [cache, app, last], in: fx, Transcript(), failing: [cache, app])
+
+    #expect(report.items.map(\.path) == [cache, app, last])
+    #expect(report.items.map(\.outcome).prefix(2) == [.failed("macOS said no"), .failed("macOS said no")])
+    #expect(report.moved.map(\.path) == [last])
+}
+
+/// The command is as it was: in the plan's order, and on after an app that stays.
+@Test func runDoesntLookAtThePlansApps() throws {
+    var seen: [[String]] = []
+    for named in [true, false] {
+        let fx = try Fixture()
+        defer { fx.remove() }
+        let foo = try Uninstall(fx)
+        let plan = RemovalPlan(paths: foo.all, apps: named ? [foo.app] : [], home: fx.home)
+        try FileManager.default.moveItem(atPath: foo.app, toPath: foo.app + ".old")
+        _ = try makeApp(fx)
+        let t = Transcript()
+        t.answer = true
+        let result = run(plan, in: fx, t)
+        #expect(result.moved == 4 && result.failed == 1)
+        seen.append((t.lines + t.events).map { $0.replacingOccurrences(of: fx.root, with: "") })
+    }
+    #expect(seen[0] == seen[1])
 }
 
 // MARK: - The same item as in the plan

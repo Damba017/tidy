@@ -188,3 +188,25 @@ private struct Full {
     #expect(Paths.exists(full.fuzzy) && Paths.exists(full.dotfile))
     #expect(t.tccutilCalls.isEmpty)  // the reset wasn't ticked
 }
+
+@Test func executeLeavesEverythingWhenTheAppOfTheListCantBeMoved() throws {
+    let fx = try Fixture()
+    defer { fx.remove() }
+    let full = try Full(fx)
+    let found = list([full.app], in: fx)
+    let plan = found.plan(for: found.paths, others: { _ in [] })
+    let t = Transcript()
+
+    let report = Remover.execute(
+        plan, selected: .init(paths: Set(found.paths)), dryRun: false, accountHome: fx.home, runningApps: { [] },
+        processes: { [] }, log: fx.log, launchctl: t.launchctl, tccutil: t.tccutil,
+        trashItem: { path in
+            if path == full.app.path { throw TidyError("macOS said no") }
+            return try fx.trash(path)
+        })
+
+    #expect(report.items.map(\.path) == [full.app.path, full.prefs, full.fuzzy, full.dotfolder, full.helper])
+    #expect(report.items.first?.outcome == .failed("macOS said no"))
+    #expect(report.items.dropFirst().allSatisfy { $0.outcome == .skipped("TidyApp.app itself can't be moved") })
+    #expect(fx.trashed().isEmpty && found.paths.allSatisfy(Paths.exists))
+}
