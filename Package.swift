@@ -5,7 +5,11 @@ let package = Package(
     name: "tidy",
     platforms: [.macOS(.v15)],
     // The command is called taydic: macOS has its own /usr/bin/tidy (HTML Tidy).
-    products: [.executable(name: "taydic", targets: ["tidy"])],
+    // TidyCore is also a library, for the GUI in its own repo (~/tidy-gui).
+    products: [
+        .executable(name: "taydic", targets: ["tidy"]),
+        .library(name: "TidyCore", targets: ["TidyCore"]),
+    ],
     targets: [
         .target(name: "TidyCore"),
         .executableTarget(name: "tidy", dependencies: ["TidyCore"]),
