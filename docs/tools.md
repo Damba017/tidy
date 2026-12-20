@@ -11,11 +11,11 @@ Checked on 2026-10-21 (read-only): `swift` and `python3` are in `/usr/bin`, `bre
 - **Left behind:** not checked.
 - **Needed for:** building and testing (`swift build`, `swift test`). Dev-only: the built `taydic` binary doesn't need it (not verified).
 
-## Xcode (`/Applications/Xcode.app`)
+## Xcode (not installed any more)
 
-- **Installed:** by Damba himself, seen 2026-12-20 (version 27.3); how isn't recorded. Not needed for taydic: it builds and tests with the Command Line Tools. Damba may use it for another app, so it stays (his call, 2026-12-20).
-- **Uninstall:** not run and not checked.
-- **Used for:** nothing in this repo. `taydic junk dev` looks for unavailable simulators with `xcrun simctl`, but that isn't found while `xcode-select` is on the Command Line Tools (checked 2026-12-20). It must stay on the Command Line Tools: the tests' `-plugin-path` in `Package.swift` points there. To use Xcode's tools for one command: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift build` (checked 2026-12-20).
+- **Removed:** 2026-12-20 by Damba with `taydic uninstall Xcode` (App Store, 16 items, 4.1 GB), and `~/Library/Developer/Xcode` with `trash`. He had it for a GUI (Kruimel) that stopped. taydic doesn't need it: a build from scratch and all tests passed afterwards with the Command Line Tools.
+- **Left behind:** about 340 MB in `/Library/Developer` (`CoreDevice`, `CoreSimulator`, `DeveloperDiskImages`, `DeviceKit`, `PrivateFrameworks`; at least the last one is Xcode's) and the "Apple Development" certificate in his login keychain. Harmless. Never remove `/Library/Developer/CommandLineTools`: building and testing need it.
+- **If it ever comes back:** `xcode-select` must stay on the Command Line Tools: the tests' `-plugin-path` in `Package.swift` points there.
 
 ## python3 (`/usr/bin/python3`)
 
