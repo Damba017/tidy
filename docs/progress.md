@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-20 (late night): phase 19 closed: the GUI's code is out (what went and what stayed: `docs/plan.md`). 257 tests, 276 before: 26 about `execute` and the GUI's options are gone, 7 new ones check what the command does too, 7 others now go through `Remover.run`. 14 mistakes put in a copy, all caught (one only by the brew tests). Old and new build the same in 22 dry runs and TUI screens and in 6 more with brew blocked; `uninstall` also the same as 2.3.0 (11). A separate agent looked for leftovers: one test line, gone too. Pushed, not installed, stays 2.5.0 (his choice). His own dry runs are still to come, and a real uninstall with 2.5.0 or later isn't recorded anywhere yet.
+2026-12-20 (late night): phase 19 closed: the GUI's code is out (what went and what stayed: `docs/plan.md`). 257 tests, 276 before: 26 about `execute` and the GUI's options are gone, 7 new ones check what the command does too, 7 others now go through `Remover.run`. 14 mistakes put in a copy, all caught (one only by the brew tests). Old and new build the same in 22 dry runs and TUI screens and in 6 more with brew blocked; `uninstall` also the same as 2.3.0 (11). A separate agent looked for leftovers: one test line, gone too. All 22 also held against 2.3.0: only the version number and taydic refusing itself differ. Installed as 2.5.1 (one unseen text less, otherwise the same as 2.5.0 in all 28 runs). His own dry runs are still to come, and a real uninstall with 2.5.0 or later isn't recorded anywhere yet.
 
 2026-12-20: MIT license added (his choice): `LICENSE`, copyright name `Damba017` (his choice), and a License section in the README. No code changed, no new version.
 
@@ -36,7 +36,7 @@ His dry runs of phase 19. After that nothing is planned. `807d0bc` is the last c
 
 ## Current state
 
-taydic **2.5.0** (2.4.0 plus phases 17 and 18: `unknown` apps when brew doesn't answer, every app of a cask is the cask's) is installed as `~/.local/bin/taydic` (in his PATH), from before phase 19: it does the same as the code now. 257 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.5.1** (2.5.0 without the GUI's code) is installed as `~/.local/bin/taydic` (in his PATH). 257 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 

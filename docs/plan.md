@@ -95,7 +95,7 @@ Done: an app that may be brew's is `unknown` when brew fails or answers incomple
 
 ## Phase 19 — The GUI's code out again (done ✅ 2026-12-20)
 
-Done: everything in TidyCore that only a GUI (Kruimel) used is gone: `Remover.execute` with its selection and report, `RemovalPlan.apps`, `Paths.accountHome`, `UninstallList.refused` and `paths`, `JunkList.find`, `withoutSudo`, `sudoLeftOut`, `brewProblem` and `sipProtected`, `JunkOptions.includeApps`, the library product. **`807d0bc` is the last commit Kruimel builds with**, also on GitHub.
+Done: everything in TidyCore that only a GUI (Kruimel) used is gone: `Remover.execute` with its selection and report, `RemovalPlan.apps`, `Paths.accountHome`, `UninstallList.refused` and `paths`, `JunkList.find`, `withoutSudo`, `sudoLeftOut`, `brewProblem` and `sipProtected`, `JunkOptions.includeApps`, the library product. Installed as 2.5.1. **`807d0bc` is the last commit Kruimel builds with**, also on GitHub.
 
 Kept, as taydic uses it or as an extra lock (his choice): the same-item check, "never removes itself" (also the `.app` around it), `unknown`, `UninstallList`, `JunkList`, `RemovalStep.swift`, the refusal of brew's and unknown apps in `UninstallList.find`, the check in `JunkList.plan` that a path is in the list, `package` access, `Brew.parseCasks` (from before the GUI, now only for tests).
 
