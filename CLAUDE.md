@@ -32,4 +32,5 @@ Stack: Swift + SwiftPM, Command Line Tools only, zero dependencies. Build: `swif
 - docs/rules.md — read before writing or changing code or running anything: safety design, conventions, tests, build/install, code map.
 - docs/tools.md — read before installing or removing anything; log every install here.
 - docs/history.md — read only for the why behind past decisions and real-run results.
+- docs/ideas.md — read only when Damba asks about a parked idea (not KISS, not planned), like the trash-can logo.
 - Keep this file at 40 lines or fewer: put detail in docs/, not here.
