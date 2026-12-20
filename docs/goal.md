@@ -166,6 +166,10 @@ Categories (no argument = all, grouped with totals per category):
 
 Review list grouped per category, with the same group-checkbox rules as `uninstall` (`[x]` all / `[~]` some / `[ ]` none). **Default selection:** Caches & logs and Dev junk are checked (apps regenerate them); Large & old and Orphans are unchecked (his own files / risk of false positives) — he ticks those himself. Then one `y/N` → Trash. Ticked **orphans** are asked about separately, like fuzzy matches: `y = all · o = one by one · N = none (Enter)`; in one-by-one mode an N keeps that item and goes back to that question for the rest.
 
+### For a GUI: `Remover.execute` (added 2026-12-20, phase 16)
+
+A separate SwiftUI app (`~/tidy-gui`) uses `TidyCore` to show a removal plan, let him tick everything first and confirm once. `Remover.execute(plan, selected:, dryRun:)` then does what `taydic` does after its questions: per item stop its launchd job, reset the app's privacy permissions (only when ticked, off by default), move it to the Trash and log it, in the same order. It asks nothing and never uses sudo; per item it reports moved, skipped, failed or refused, with the reason. The command itself doesn't change. Its rules, and what the GUI must do itself: "The GUI" in `docs/rules.md`.
+
 ### Review-list keys (shared by `uninstall`, `leftovers` and `junk`)
 `↑`/`↓` move · `tab`/`⇧tab` next/previous group header (goes round at the ends; from an item, `⇧tab` goes to its own header first) · `/` search · `space` toggle item (or whole group when on its header) · `→` expand group · `←` collapse group (or jump to its header) · `a` toggle all items of the group the cursor is in (works on the header or on any item inside it; all → none → all) · `enter` continue to confirmation · `q`/`esc` cancel. No `n`/`y` keys in lists, so they never get confused with the `(y/N)` prompt. Groups start collapsed except small ones (≤ 5 items). Always show this key line at the bottom.
 

@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-20 (later): phase 16 built, not yet tested by him: `TidyCore` library product, `Remover.execute` for the GUI, device + inode check before every move (the command too), a program never removes itself. 237 tests (the 219 old ones unchanged); every new check was taken out once in a copy, and a test failed each time. Dry-run output identical to 2.3.0: `_plan` on fixtures, `uninstall appcleaner`, `uninstall uv`, `leftovers mozilla`, `junk orphans`, `--help`. Committed locally, not pushed, not installed, version still 2.3.0.
+
 2026-12-20: MIT license added (his choice): `LICENSE`, copyright name `Damba017` (his choice), and a License section in the README. No code changed, no new version.
 
 2026-12-18 (late night): phase 15 closed. `uninstall` (and the brew flow, for a cask's app) also offers the app's folder in its maker's folder (`Application Support/Google/Chrome`), ticked. Agent's dry-runs of 7 apps: the same as 2.2.0; his: `whatsapp` the same, and with an empty `Application Support/hnc/Discord` he made (and removed) the new build showed only that on top. 219 tests. Installed as **2.3.0**, checked with `cmp` and `--version`, pushed. Details: `docs/history.md`.
@@ -24,7 +26,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-No phase planned. Phase 16 (Cleanup) only when he says the project is finished or abandoned.
+His dry-runs of phase 16, then one real uninstall of an app that's running at that moment (the inode check doesn't show in a dry run). Then phase 17 (the uninstall list to TidyCore). Phase 18 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 

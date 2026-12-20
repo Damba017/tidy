@@ -6,10 +6,16 @@ Checked on 2026-10-21 (read-only): `swift` and `python3` are in `/usr/bin`, `bre
 
 ## Swift toolchain (Xcode Command Line Tools)
 
-- **Installed:** Command Line Tools only, no Xcode. Installed before this project was written down; how exactly isn't recorded.
+- **Installed:** Command Line Tools; `xcode-select` stays on them, also with Xcode there (see below). Installed before this project was written down; how exactly isn't recorded.
 - **Uninstall:** not run and not checked. Apple's usual way is deleting `/Library/Developer/CommandLineTools` (needs sudo, so only Damba runs it). Verify before trusting this.
 - **Left behind:** not checked.
 - **Needed for:** building and testing (`swift build`, `swift test`). Dev-only: the built `taydic` binary doesn't need it (not verified).
+
+## Xcode (`/Applications/Xcode.app`)
+
+- **Installed:** by Damba himself, seen 2026-12-20 (version 27.3); how isn't recorded. For the GUI (`~/tidy-gui`), not needed for taydic.
+- **Uninstall:** not run and not checked.
+- **Used for:** building the GUI. `xcode-select` must stay on the Command Line Tools: the tests' `-plugin-path` in `Package.swift` points there. To use Xcode's tools for one command: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift build` (checked 2026-12-20 with a throwaway package that uses TidyCore).
 
 ## python3 (`/usr/bin/python3`)
 
@@ -26,7 +32,7 @@ Checked on 2026-10-21 (read-only): `swift` and `python3` are in `/usr/bin`, `bre
 ## taydic itself (`~/.local/bin/taydic`)
 
 - **Installed:** `cp .build/release/taydic ~/.local/bin/taydic` after Damba's yes, checked with `cmp` and `taydic --version` (procedure: "Stack, build and install" in `docs/rules.md`). Version: ask `taydic --version` (1.2.0 on 2026-11-02).
-- **Uninstall:** move `~/.local/bin/taydic` to the Trash (Finder, or `taydic disk`). No `rm`.
+- **Uninstall:** move `~/.local/bin/taydic` to the Trash in Finder (not with `taydic disk`: since phase 16 a program never removes itself). No `rm`.
 - **Left behind:** the log `~/.local/state/taydic/log` and the old log `~/.local/state/tidy/log`. Keep them: they're the only way to find where sudo-moved items went in the Trash.
 - **Needed for:** this is the product.
 
