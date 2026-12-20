@@ -62,6 +62,8 @@ Project-specific rules for tidy/taydic. The general rules (language, secrets, no
 
 A SwiftUI app that uses the `TidyCore` library product as a local package. The way in: `Remover.execute(plan, selected: Remover.Selection(paths:resetPrivacy:), dryRun:)` → `Remover.Report`.
 
+**The command and its TUI always keep working** (Damba, 2026-12-20: "it should ALWAYS keep working too"). The GUI comes next to them, never instead of them, and no change for the GUI may change what they show or do unless he agreed to it first. After every change in `TidyCore`: all existing tests unchanged and green, and the dry runs of the old and the new build compared, the plain output as well as the TUI screens (`scripts/drive_tui.py`: menu, uninstall picker and review, `leftovers`, `junk`, `disk`).
+
 What the core enforces:
 - Only exact paths of items in the plan (`item.path`, never a path the GUI made itself); any other path is refused and logged.
 - Never sudo: root items are skipped with a reason. So is a plist in a `LaunchDaemons` folder: only root can stop its job, and a plist never goes without its bootout.
