@@ -10,13 +10,13 @@ import Foundation
 ///   was rebuilt ends in `.bottle.1.tar.gz`, from Homebrew's bottle.rb, not seen on a real one).
 /// A plain `brew cleanup` keeps them until there's a newer version or they're 120 days old. Only brew's default
 /// cache folder. Reads only.
-public enum BrewDownload {
+package enum BrewDownload {
     static func folder(home: String) -> String { home + "/Library/Caches/Homebrew" }
 
     /// The cask `token`'s links in Cask/ and the files in downloads/ they point to; only what exists. A link
     /// pointing anywhere but straight into downloads/, or to a file another link points to as well (another
     /// cask's, or a formula's in the cache folder), keeps its file out of the list.
-    public static func cask(_ token: String, home: String = Paths.home) -> [String] {
+    package static func cask(_ token: String, home: String = Paths.home) -> [String] {
         let token = token.lowercased()
         guard !token.isEmpty, !token.contains("/") else { return [] }
         let downloads = folder(home: home) + "/downloads"
@@ -38,7 +38,7 @@ public enum BrewDownload {
     /// points straight into downloads/ to a regular file named after the same name and version (see `isBottle`):
     /// any other link (a source download, a `--git` checkout, one pointing elsewhere) stays, with its file. A file
     /// another link points to as well (in the cache folder or in Cask/) stays too; its link alone is offered.
-    public static func formula(_ name: String, home: String = Paths.home) -> [String] {
+    package static func formula(_ name: String, home: String = Paths.home) -> [String] {
         let name = name.lowercased()
         guard !name.isEmpty, !name.contains("/") else { return [] }
         let downloads = folder(home: home) + "/downloads"

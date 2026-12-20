@@ -5,9 +5,9 @@ import Foundation
 /// the download brew keeps in its cache (a cask's, or a formula's bottle), with a question of its own. What
 /// brew autoremoves with it (formulae installed as dependencies that nothing needs any more) is named before
 /// the question; their exact dotfiles and bottles are offered last, each with a question of their own.
-public enum BrewFlow {
+package enum BrewFlow {
     /// True when the package was uninstalled, or would be in a dry run.
-    public static func run(
+    package static func run(
         _ candidate: Candidate,
         dryRun: Bool,
         say: (String) -> Void,
@@ -190,7 +190,7 @@ public enum BrewFlow {
     /// The download brew keeps in its cache (see `BrewDownload`) of the cask or formula (`kinds`) called `name`,
     /// if any: at the end, after the uninstall and its leftovers, through the safety core with a y/N of its own.
     /// Shared with `leftovers`, which passes both kinds: they then come in one plan.
-    public static func offerDownload(of name: String, kinds: [BrewPackage.Kind], home: String, say: (String) -> Void,
+    package static func offerDownload(of name: String, kinds: [BrewPackage.Kind], home: String, say: (String) -> Void,
                                      remove: (RemovalPlan) -> Void) {
         let download = kinds.flatMap { $0 == .cask ? BrewDownload.cask(name, home: home) : BrewDownload.formula(name, home: home) }
         guard !download.isEmpty else { return }

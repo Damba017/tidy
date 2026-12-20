@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Trash {
+package enum Trash {
     /// Moves `path` to the Trash and returns where it ended up.
     /// Refuses anything on the denylist, whoever calls it. Not public: programs that use TidyCore remove
     /// things through `Remover` only.

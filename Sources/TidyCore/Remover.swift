@@ -1,9 +1,9 @@
 import Foundation
 
-public struct RemovalResult: Sendable {
-    public var moved = 0
-    public var bytes: Int64 = 0
-    public var failed = 0
+package struct RemovalResult: Sendable {
+    package var moved = 0
+    package var bytes: Int64 = 0
+    package var failed = 0
 }
 
 /// The only way taydic removes anything: show the whole plan, ask, then move to the Trash.
@@ -11,7 +11,7 @@ public struct RemovalResult: Sendable {
 /// an item with the same steps (RemovalStep.swift).
 public enum Remover {
     /// The answer to the question about the doubtful items.
-    public enum Choice: Sendable {
+    package enum Choice: Sendable {
         case all
         case oneByOne
         case none
@@ -26,7 +26,7 @@ public enum Remover {
     /// which then runs right before the app goes (tccutil can't find the app once it's gone).
     /// `ask` returns true only for an explicit yes; `choose` returns `.none` for anything unclear.
     /// With `dryRun` it prints the plan and stops: no questions, no changes, no log.
-    public static func run(
+    package static func run(
         _ plan: RemovalPlan,
         dryRun: Bool,
         say: (String) -> Void,

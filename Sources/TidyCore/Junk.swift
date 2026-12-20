@@ -4,15 +4,15 @@ public enum JunkCategory: String, CaseIterable, Sendable {
     case caches, large, dev, orphans
 }
 
-public struct JunkItem: Sendable, Equatable {
-    public let path: String
+package struct JunkItem: Sendable, Equatable {
+    package let path: String
     /// Why it's in the list, e.g. "cache", "last used 2025-03-01", "orphan, high confidence".
-    public let label: String
+    package let label: String
     /// The review-list group, e.g. "Caches & logs" or "Large & old · Downloads".
-    public let group: String
-    public let checked: Bool
+    package let group: String
+    package let checked: Bool
     /// Orphans only: their confidence, shown in the plan and when asked one by one.
-    public let note: String?
+    package let note: String?
 }
 
 public struct JunkOptions: Sendable {
@@ -23,22 +23,56 @@ public struct JunkOptions: Sendable {
     public var crashReportDays = 30
     public var staleDays = 60                            // dev: project untouched this long
     public var orphanCacheDays = 21                      // orphans in the cache folder: untouched this long
+    /// large: .app bundles too. Off for a GUI that has apps in a list of their own, with the check for Homebrew.
+    public var includeApps = true
     public init() {}
 }
 
 /// Finds junk. Reads only; everything it returns still goes through the review list and the safety core.
-public enum Junk {
-    public static let groupCaches = "Caches & logs"
-    public static let groupDev = "Dev junk"
-    public static let groupOrphans = "Orphans"
-    public static let groupOrphanCaches = "Orphans · cache folder"
+package enum Junk {
+    package static let groupCaches = "Caches & logs"
+    package static let groupDev = "Dev junk"
+    package static let groupOrphans = "Orphans"
+    package static let groupOrphanCaches = "Orphans · cache folder"
 
-    /// Junk in the asked categories, plus how many large files didn't fit under the limit.
-    public static func find(_ categories: Set<JunkCategory>, options: JunkOptions) -> (items: [JunkItem], largeLeftOut: Int) {
+    /// What comes first: Caches & logs, Dev junk, the Large & old groups, Orphans, Orphans · cache folder.
+    static func rank(_ group: String) -> Int {
+        switch group {
+        case groupCaches: 0
+        case groupDev: 1
+        case groupOrphans: 3
+        case groupOrphanCaches: 4
+        default: 2
+        }
+    }
+
+    /// What a group's header says about it.
+    static func detail(for group: String, options: JunkOptions) -> String {
+        switch group {
+        case groupCaches: "apps rebuild these when needed"
+        case groupDev: "rebuilt or re-downloaded when needed"
+        case groupOrphans: "no installed app claims these; check each one"
+        case groupOrphanCaches: "caches no installed app claims, untouched for \(options.orphanCacheDays)+ days; check each one"
+        default: "your own files, biggest first"
+        }
+    }
+
+    package struct Found: Sendable {
+        package var items: [JunkItem] = []
+        /// How many large files didn't fit under the limit.
+        package var largeLeftOut = 0
+        /// Why Homebrew's answer is missing or incomplete, or nil. Only asked for the orphans.
+        package var brewProblem: String?
+    }
+
+    /// Junk in the asked categories.
+    package static func find(_ categories: Set<JunkCategory>, options: JunkOptions)
+        -> Found {
         let home = Paths.home
         let now = Date()
         var items: [JunkItem] = []
         var leftOut = 0
+        var brewProblem: String?
         let devCaches = categories.contains(.dev) ? packageCaches(home: home) : []
         if categories.contains(.caches) {
             items += caches(home: home, now: now, crashReportDays: options.crashReportDays,
@@ -54,11 +88,14 @@ public enum Junk {
         }
         if categories.contains(.orphans) {
             let claimed = AppFinder.installedApps().compactMap(\.bundleID) + RunningApps.bundleIDs()
-            let names = AppFinder.installedApps().flatMap(\.names) + (Brew.isInstalled ? Brew.installed().map(\.name) : [])
+            let brew = Brew.inventory()
+            brewProblem = brew.problem
+            let names = AppFinder.installedApps().flatMap(\.names) + brew.packages.map(\.name)
             items += orphans(home: home, claimedIDs: claimed, names: names, spotlight: spotlightHasApp,
-                             cacheFolder: Paths.userCacheFolder, unusedSince: now.addingTimeInterval(-Double(options.orphanCacheDays) * 86_400))
+                             cacheFolder: Paths.userCacheFolder, unusedSince: now.addingTimeInterval(-Double(options.orphanCacheDays) * 86_400),
+                             allNamesKnown: brewProblem == nil)
         }
-        return (items, leftOut)
+        return Found(items: items, largeLeftOut: leftOut, brewProblem: brewProblem)
     }
 
     // MARK: Caches & logs
@@ -212,7 +249,8 @@ public enum Junk {
                     }
                 } else if packageExtensions.contains((name as NSString).pathExtension.lowercased()) {
                     fts_set(fts, entry, FTS_SKIP)
-                    if let st = entry.pointee.fts_statp?.pointee {
+                    let isApp = name.lowercased().hasSuffix(".app")
+                    if options.includeApps || !isApp, let st = entry.pointee.fts_statp?.pointee {
                         consider(path, size: Size.allocated(path), used: lastUsed(st))
                     }
                 }
@@ -265,13 +303,14 @@ public enum Junk {
     /// Library items named like a bundle ID that no installed or running app claims.
     /// Only bundle-ID-shaped names count: plain names are mostly macOS's own (AddressBook, Knowledge, …).
     /// Never anything of Apple's. Same vendor as an installed app (com.utmapp.QEMUHelper next to UTM)
-    /// counts as claimed. High confidence, unless one of your app names appears in it.
+    /// counts as claimed. High confidence, unless one of your app names appears in it, or `names` isn't complete
+    /// (Homebrew didn't answer): then nothing gets high confidence.
     /// Also the same in `cacheFolder` (the user's own cache folder in /var/folders, its own group), but there
     /// only what nothing changed since `unusedSince`: a program taydic doesn't know as an app (Java, say)
     /// still writes its cache when it runs. Not $TMPDIR: that holds live temp files (sockets, locks, half-done
     /// downloads), and macOS clears old ones itself.
     static func orphans(home: String, claimedIDs: [String], names: [String], spotlight: (String) -> Bool,
-                        cacheFolder: String? = nil, unusedSince: Date = .distantPast) -> [JunkItem] {
+                        cacheFolder: String? = nil, unusedSince: Date = .distantPast, allNamesKnown: Bool = true) -> [JunkItem] {
         let claimed = claimedIDs.map { $0.lowercased() }
         let vendors = Set(claimed.compactMap(vendor))
         let names = Leftovers.usableNames(names)
@@ -290,7 +329,7 @@ public enum Junk {
                     guard let changed, changed < unusedSince else { continue }
                 }
                 guard !spotlight(id) else { continue }
-                let confidence = names.contains { id.contains($0) } ? "low confidence" : "high confidence"
+                let confidence = !allNamesKnown || names.contains { id.contains($0) } ? "low confidence" : "high confidence"
                 let label = "orphan, \(confidence)" + (changed.map { ", last changed \(day($0))" } ?? "")
                 items.append(JunkItem(path: path, label: label, group: group, checked: false, note: confidence))
             }

@@ -1,14 +1,14 @@
 import Foundation
 
 /// Stops launchd jobs before their plist goes to the Trash; otherwise they keep running until logout or reboot.
-public enum Launchctl {
-    public enum Domain: Equatable, Sendable {
+package enum Launchctl {
+    package enum Domain: Equatable, Sendable {
         case user    // LaunchAgents: the logged-in user's gui domain, no root needed
         case system  // LaunchDaemons: needs root
     }
 
     /// The launchd domain a plist is loaded in, judging by its folder; nil if it isn't a launchd plist.
-    public static func domain(of path: String) -> Domain? {
+    package static func domain(of path: String) -> Domain? {
         guard path.hasSuffix(".plist") else { return nil }
         switch (Paths.parent(path) as NSString).lastPathComponent {
         case "LaunchAgents": return .user

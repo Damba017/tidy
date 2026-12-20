@@ -38,3 +38,18 @@ func showPrivacyNotes(protected: [String], notSearched: [(path: String, reason: 
         show("To include them: System Settings → Privacy & Security → Full Disk Access → add your terminal app.")
     }
 }
+
+/// Why some apps are "unknown" (brew didn't answer, or a cask's app can't be found), or formulae are missing.
+/// Nothing when brew answered everything, or isn't there at all.
+func showBrewProblem(_ found: Candidates.Found) {
+    guard found.unknownReason != nil || found.formulaeProblem != nil else { return }
+    show("")
+    if let reason = found.unknownReason {
+        show("Careful: \(reason)")
+        show("Apps that may be Homebrew's are \"unknown\" in this list, and can't be uninstalled now.")
+    }
+    if let problem = found.formulaeProblem {
+        show("\(problem) Its formulae aren't in this list.")
+    }
+    show("")
+}

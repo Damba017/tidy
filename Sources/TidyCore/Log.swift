@@ -7,11 +7,11 @@ import Foundation
 /// And so does every launchd job stopped before its plist goes, whatever launchctl answered:
 /// `time  bootout  -  the plist  launchctl bootout gui/<uid>: exit <status>[: its message]  sudo=no`
 /// (a daemon: `sudo -n /bin/launchctl bootout system: exit <status>  sudo=yes`; its message went to the terminal).
-public struct Log: Sendable {
-    public let path: String
-    public static let standard = Log(path: Paths.logFile)
+package struct Log: Sendable {
+    package let path: String
+    package static let standard = Log(path: Paths.logFile)
 
-    public init(path: String) {
+    package init(path: String) {
         self.path = path
     }
 

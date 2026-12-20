@@ -4,18 +4,18 @@ import Foundation
 /// GoogleUpdater (com.google.GoogleUpdater), deep in its framework. It can put files outside the app, named
 /// after itself rather than the app (~/Library/Application Support/Google/GoogleUpdater, its launch agent),
 /// which the app's own search can't find.
-public struct Helper: Sendable, Equatable {
-    public let path: String
-    public let bundleID: String
+package struct Helper: Sendable, Equatable {
+    package let path: String
+    package let bundleID: String
     /// Every name it goes by, as `App.names`: folder name, CFBundleName, CFBundleDisplayName, executable.
-    public let names: [String]
+    package let names: [String]
 
     /// Its folder name without the extension: "GoogleUpdater".
-    public var name: String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
+    package var name: String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
 }
 
 /// The helpers inside an app (which), and their files outside it (where). Reads only.
-public enum Helpers {
+package enum Helpers {
     /// How many folders deep inside the app a helper may be. Chrome's GoogleSoftwareUpdate.bundle is 10 deep.
     static let maxDepth = 12
     /// The kinds of bundle a helper can be.
@@ -24,7 +24,7 @@ public enum Helpers {
     /// The helpers inside `app`: every .app, .xpc, .appex and .bundle in it (frameworks included), at most
     /// `maxDepth` folders deep, symlinks not followed (Versions/Current), with a bundle ID in its
     /// Contents/Info.plist that's the same maker's (see `isHelperID`). One per bundle ID, sorted by path.
-    public static func inside(_ app: App) -> [Helper] {
+    package static func inside(_ app: App) -> [Helper] {
         // Apple's apps (Xcode: tens of thousands of folders) and apps without a maker aren't even walked.
         guard let appID = app.bundleID, maker(of: appID) != nil else { return [] }
         var seen = Set<String>()
@@ -75,13 +75,13 @@ public enum Helpers {
     }
 
     /// What `files` found: the helpers' files for the review list and the plan, and what stayed.
-    public struct Files: Sendable, Equatable {
+    package struct Files: Sendable, Equatable {
         /// All labelled `.helper`.
-        public var leftovers: [Leftover] = []
+        package var leftovers: [Leftover] = []
         /// Each one's helper, shown next to it in the plan: "GoogleUpdater".
-        public var notes: [String: String] = [:]
+        package var notes: [String: String] = [:]
         /// What was kept and why, said after the list.
-        public var kept: [String] = []
+        package var kept: [String] = []
 
         /// `own` (the app's own search, a cask's zap list) with these files added. What's in `own` already
         /// keeps its label; only what stays a helper's file keeps its note.

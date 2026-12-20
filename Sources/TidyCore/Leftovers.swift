@@ -1,14 +1,14 @@
 import Foundation
 
-public struct Leftover: Sendable, Equatable {
+package struct Leftover: Sendable, Equatable {
     /// How a leftover was matched to its app, strongest first.
-    public enum Match: Int, Sendable, Comparable {
+    package enum Match: Int, Sendable, Comparable {
         /// `zap`: only the cask's zap list names it, and it isn't plainly the app's (see `ZapList`).
         /// `dotfile`: in the home folder's dot folders with the app's name as a whole word (see `dotfileMatches`).
         /// `helper`: named after a program inside the app (see `Helpers`); last, so the app's own matches win.
         case bundleID, pkgReceipt, bundleIDPrefix, name, fuzzy, zap, dotfile, helper
 
-        public var label: String {
+        package var label: String {
             switch self {
             case .bundleID: "bundle ID"
             case .pkgReceipt: "pkg receipt"
@@ -21,15 +21,15 @@ public struct Leftover: Sendable, Equatable {
             }
         }
 
-        public static func < (a: Match, b: Match) -> Bool { a.rawValue < b.rawValue }
+        package static func < (a: Match, b: Match) -> Bool { a.rawValue < b.rawValue }
     }
 
-    public let path: String
-    public let match: Match
+    package let path: String
+    package let match: Match
 
     /// Fuzzy matches (the name only appears somewhere in it), doubtful zap-list items, dotfiles and the files of
     /// the app's helpers start unchecked.
-    public var checkedByDefault: Bool { ![.fuzzy, .zap, .dotfile, .helper].contains(match) }
+    package var checkedByDefault: Bool { ![.fuzzy, .zap, .dotfile, .helper].contains(match) }
 }
 
 /// Finds what an app left behind in the Library folders and in its .pkg receipts.
@@ -68,7 +68,7 @@ public enum Leftovers {
 
     /// Everything that belongs to `app`, strongest match first, with the files of its helpers added (see
     /// `Helpers`): `notes` names each one's helper, `kept` says what of theirs stayed and why. Reads only.
-    public static func find(for app: App) -> (leftovers: [Leftover], notes: [String: String], kept: [String]) {
+    package static func find(for app: App) -> (leftovers: [Leftover], notes: [String: String], kept: [String]) {
         let others = otherApps(than: app)
         return find(for: app, home: Paths.home, temp: Paths.userTempFolders, toolFolders: macOSToolFolders, others: others,
                     pkg: pkgLeftovers(for: app, others: others), processes: RunningApps.processPaths())
@@ -126,7 +126,7 @@ public enum Leftovers {
     /// `temp`: the user's temp and cache folders; nsurlsessiond's download folder and the recent-documents lists
     /// go by their rules too.
     /// `others`: the other apps on this Mac (see `otherApps`).
-    public static func find(bundleID: String?, names: [String], home: String, temp: [String], others: [App]) -> [Leftover] {
+    package static func find(bundleID: String?, names: [String], home: String, temp: [String], others: [App]) -> [Leftover] {
         find(bundleID: bundleID, names: names, in: libraryLocations(home: home), strict: [home + "/Library"],
              temp: temp + [backgroundDownloads(home: home), recentDocuments(home: home)], others: others)
     }
@@ -223,7 +223,7 @@ public enum Leftovers {
     }
 
     /// The other apps on this Mac, installed or running. Reads only.
-    public static func otherApps(than app: App?) -> [App] {
+    package static func otherApps(than app: App?) -> [App] {
         let installed = AppFinder.installedApps()
         let paths = Set(installed.map(\.path))
         let running = RunningApps.bundles().filter { !paths.contains($0.path) }.map { id, path in
@@ -242,7 +242,7 @@ public enum Leftovers {
 
     /// What a command-line tool leaves in the home folder: ~/.config/<name>, ~/.cache/<name>,
     /// ~/.local/share/<name>, ~/.local/state/<name>, ~/.<name> and ~/.<name>rc. Only the ones that exist.
-    public static func dotfiles(for name: String, home: String = Paths.home) -> [Leftover] {
+    package static func dotfiles(for name: String, home: String = Paths.home) -> [Leftover] {
         guard !name.isEmpty, !name.contains("/") else { return [] }
         let paths = [".config/", ".cache/", ".local/share/", ".local/state/", "."].map { home + "/" + $0 + name }
             + [home + "/." + name + "rc"]
@@ -296,7 +296,7 @@ public enum Leftovers {
     }
 
     /// Where macOS keeps its own command-line tools.
-    public static let macOSToolFolders = ["/bin", "/usr/bin", "/usr/sbin"]
+    package static let macOSToolFolders = ["/bin", "/usr/bin", "/usr/sbin"]
 
     /// Formulae whose macOS tool goes by another name but reads the same dotfiles: sqlite → sqlite3 (`~/.sqliterc`,
     /// `man sqlite3`), cups → lpoptions (`~/.cups/lpoptions`, `man lpoptions`). The only two found when all of
@@ -305,7 +305,7 @@ public enum Leftovers {
 
     /// macOS's own tool called `name` (/bin/zsh, /usr/bin/vim), or its alias above (/usr/bin/sqlite3 for sqlite),
     /// if there is one. It reads the same dotfiles as the Homebrew one, so those aren't leftovers.
-    public static func macOSTool(_ name: String, in folders: [String]) -> String? {
+    package static func macOSTool(_ name: String, in folders: [String]) -> String? {
         guard !name.isEmpty, !name.contains("/") else { return nil }
         let tools = [name] + [macOSToolAliases[name.lowercased()]].compactMap { $0 }
         return tools.flatMap { tool in folders.map { $0 + "/" + tool } }.first(where: Paths.exists)
@@ -363,19 +363,23 @@ public enum Leftovers {
             match($0, bundleID: app.bundleID, names: names) == .bundleID
         }
         return packages.flatMap { id -> [Leftover] in
-            // "volume: /" and "location: Applications" → files are relative to /Applications
-            var volume = "/"
-            var location = ""
-            for line in pkgutil(["--pkg-info", id]).split(separator: "\n") {
-                let parts = line.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-                guard parts.count == 2 else { continue }
-                if parts[0] == "volume" { volume = parts[1] }
-                if parts[0] == "location" { location = parts[1] }
-            }
-            let root = (volume as NSString).appendingPathComponent(location)
+            let root = receiptRoot(id, pkgutil: pkgutil)
             let files = pkgutil(["--files", id, "--only-files"]).split(separator: "\n").map(String.init)
             return pkgPaths(files: files, root: root, app: app, others: others)
         }
+    }
+
+    /// Where the files of receipt `id` are relative to: "volume: /" and "location: Applications" → /Applications.
+    static func receiptRoot(_ id: String, pkgutil: ([String]) -> String) -> String {
+        var volume = "/"
+        var location = ""
+        for line in pkgutil(["--pkg-info", id]).split(separator: "\n") {
+            let parts = line.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 2 else { continue }
+            if parts[0] == "volume" { volume = parts[1] }
+            if parts[0] == "location" { location = parts[1] }
+        }
+        return (volume as NSString).appendingPathComponent(location)
     }
 
     /// Turns a receipt's file list into leftovers: each file that still exists outside the app bundle,

@@ -6,10 +6,21 @@ import TidyCore
 func runUninstall(names: [String], dryRun: Bool) -> Int32 {
     let interactive = isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1
     if Brew.isInstalled { print("Asking Homebrew what's installed…") }
-    let candidates = Candidates.all()
+    let found = Candidates.all()
+    let candidates = found.list
+    showBrewProblem(found)
     var targets: [Candidate] = []
+    var refused = false
     func add(_ candidate: Candidate) {
-        if !targets.contains(candidate) { targets.append(candidate) }
+        if candidate.source == .unknown {
+            show("Skipped: " + (candidate.refusal ?? candidate.name))
+            refused = true
+            return
+        }
+        // One run of brew removes every app of a cask.
+        if !targets.contains(where: { $0 == candidate || ($0.package != nil && $0.package == candidate.package) }) {
+            targets.append(candidate)
+        }
     }
 
     if names.isEmpty {
@@ -31,7 +42,7 @@ func runUninstall(names: [String], dryRun: Bool) -> Int32 {
         for name in names {
             // A path to an app bundle is taken as is; one a cask owns still goes via brew. Any other path is refused.
             if name.contains("/") || name.lowercased().hasSuffix(".app") {
-                if let candidate = Candidates.app(at: name, in: candidates) {
+                if let candidate = Candidates.app(at: name, in: found) {
                     add(candidate)
                     continue
                 }
@@ -40,40 +51,51 @@ func runUninstall(names: [String], dryRun: Bool) -> Int32 {
                     continue
                 }
             }
-            let found = Candidates.matches(name, in: candidates)
-            switch found.count {
+            let matches = Candidates.matches(name, in: candidates)
+            switch matches.count {
             case 0: print("Nothing matches \"\(name)\"; skipped.")
-            case 1: add(found[0])
+            case 1: add(matches[0])
             default:
-                if let choice = pickOne(name, from: found, interactive: interactive) { add(choice) } else { print("Skipped \"\(name)\".") }
+                if let choice = pickOne(name, from: matches, interactive: interactive) { add(choice) } else { print("Skipped \"\(name)\".") }
             }
         }
     }
     guard !targets.isEmpty else {
         print("Nothing to uninstall.")
-        return 0
+        return refused ? 1 : 0
     }
 
     show("")
     show("Found \(targets.count):")
     for candidate in targets {
         show("  \(candidate.name)  ·  \(candidate.source.rawValue)  ·  \(candidate.path)")
+        let others = found.others(with: candidate)
+        if let package = candidate.package, !others.isEmpty {
+            show("    brew removes every app of \(package.name), so this goes too: \(others.map(\.name).joined(separator: ", "))")
+        }
     }
 
-    let running = targets.filter { $0.app.map(RunningApps.isRunning) ?? false }
+    // Of a cask with more apps: all of them, as brew removes them together.
+    func runningApps(of candidate: Candidate) -> [App] {
+        ([candidate.app].compactMap { $0 } + found.others(with: candidate)).filter(RunningApps.isRunning)
+    }
+    let running = targets.filter { !runningApps(of: $0).isEmpty }
     if !running.isEmpty {
-        let list = running.map(\.name).joined(separator: ", ")
-        let one = running.count == 1
+        let names = running.flatMap(runningApps).map(\.name)
+        let list = names.joined(separator: ", ")
+        let one = names.count == 1
         show("")
         if dryRun {
             show("--dry-run: would ask to quit \(list) first.")
         } else if ask("\(list) \(one ? "is" : "are") running. Quit \(one ? "it" : "them") now?") {
             for candidate in running {
-                if RunningApps.quit(candidate.app!) {
-                    show("  quit    \(candidate.name)")
-                } else {
-                    show("\(candidate.name) didn't quit, so it's skipped. Quit it yourself and run taydic again.")
-                    targets.removeAll { $0 == candidate }
+                for app in runningApps(of: candidate) {
+                    if RunningApps.quit(app) {
+                        show("  quit    \(app.name)")
+                    } else {
+                        show("\(app.name) didn't quit, so it's skipped. Quit it yourself and run taydic again.")
+                        targets.removeAll { $0 == candidate }
+                    }
                 }
             }
         } else {
@@ -83,7 +105,7 @@ func runUninstall(names: [String], dryRun: Bool) -> Int32 {
     }
 
     var ok = true
-    let apps = targets.filter { $0.package == nil }.compactMap(\.app)
+    let apps = targets.filter { $0.package == nil }
     let viaBrew = targets.filter { $0.package != nil }
     if !apps.isEmpty {
         // Brew packages aren't in the review list (brew removes them, not taydic), so say they come next.
@@ -96,12 +118,12 @@ func runUninstall(names: [String], dryRun: Bool) -> Int32 {
         show("")
         _ = BrewFlow.run(candidate, dryRun: dryRun, say: show, ask: ask, choose: choose)
     }
-    return ok ? 0 : 1
+    return ok && !refused ? 0 : 1
 }
 
 /// The .app part: one review list for all apps and their leftovers, then the safety core.
 /// False if something failed to move.
-private func uninstallApps(_ apps: [App], dryRun: Bool, interactive: Bool, note: String?) -> Bool {
+private func uninstallApps(_ apps: [Candidate], dryRun: Bool, interactive: Bool, note: String?) -> Bool {
     show("")
     show("Looking for leftovers…")
     let found = UninstallList.find(for: apps)

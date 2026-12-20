@@ -89,7 +89,11 @@ Done: `TidyCore` as a library product; `Remover.execute` next to `Remover.run` (
 
 Done: `UninstallList` (`find`, `plan(for:)`) and `ReviewList.group` in TidyCore put the uninstall list and its plan together, for the command and the GUI: labels, doubtful blocks, what's kept and why, privacy resets. The command's output is unchanged; not installed. How a GUI uses it: `docs/rules.md` ("The GUI"); the tests: `docs/history.md`.
 
-## Phase 18 — Cleanup (not started)
+## Phase 18 — What Kruimel needs from TidyCore (done ✅ 2026-12-20)
+
+Done: an app that may be brew's is `unknown` when brew fails or answers incompletely, and can't be removed; every app of a cask is the cask's (`CaskApps.swift`); `package` access for what only the command may use; `JunkList` (list + plan), used by the command too. Version 2.5.0. Spec: `docs/goal.md`; how a GUI uses it: `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
+
+## Phase 19 — Cleanup (not started)
 
 Only when Damba says the project is finished or abandoned.
 

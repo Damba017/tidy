@@ -17,7 +17,14 @@ func runLeftovers(name: String?, dryRun: Bool) -> Int32 {
         return 2
     }
     if Brew.isInstalled { print("Asking Homebrew what's installed…") }
-    let candidates = Candidates.all()
+    let installedNow = Candidates.all()
+    if let problem = installedNow.brewProblem {
+        // Something brew has installed would look like it's gone, and its files like leftovers.
+        show("")
+        show("\(problem) So taydic can't tell whether \(name) is still installed, and nothing was searched.")
+        return 1
+    }
+    let candidates = installedNow.list
     let apps = Leftovers.otherApps(than: nil) + LeftoverSearch.macOSApps()  // installed, running and macOS's own
     if let installed = LeftoverSearch.stillInstalled(name, candidates: candidates, apps: apps,
                                                      commandFolders: LeftoverSearch.commandFolders,

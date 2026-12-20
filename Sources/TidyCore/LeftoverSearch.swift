@@ -3,9 +3,9 @@ import Foundation
 /// `taydic leftovers <name>`: what an app or tool that's already gone left behind, found by its name
 /// (e.g. one dragged to the Trash before taydic existed). Only for things that aren't installed any
 /// more; whatever it finds still goes through the review list and the safety core.
-public enum LeftoverSearch {
+package enum LeftoverSearch {
     /// Why `name` can't be searched for, or nil when it can.
-    public static func problem(with name: String) -> String? {
+    package static func problem(with name: String) -> String? {
         let name = name.trimmingCharacters(in: .whitespaces)
         if name.contains("/") || name.hasPrefix(".") { return "give the name of an app or tool, not a path" }
         if Leftovers.usableNames([name]).isEmpty || !name.contains(where: { $0.isLetter || $0.isNumber }) {
@@ -19,7 +19,7 @@ public enum LeftoverSearch {
     /// command of that name in `commandFolders`, or a running program of that name among `processes`
     /// (their executables; e.g. a helper whose app is already gone). Its files are in use then, its temp
     /// files too. `byUninstall`: it's one `taydic uninstall` can remove, with what it left behind.
-    public static func stillInstalled(_ name: String, candidates: [Candidate], apps: [App], commandFolders: [String],
+    package static func stillInstalled(_ name: String, candidates: [Candidate], apps: [App], commandFolders: [String],
                                       processes: [String]) -> (what: String, byUninstall: Bool)? {
         let lower = name.trimmingCharacters(in: .whitespaces).lowercased()
         let installed = candidates.first { candidate in
@@ -38,7 +38,7 @@ public enum LeftoverSearch {
     /// Installed or running apps and packages with `name` in their name or bundle ID (Discord PTB for "discord",
     /// Google Chrome and com.google.Chrome for "google"). Their files can look alike, or sit in the same
     /// folder (~/Library/Application Support/Google), so then nothing starts ticked.
-    public static func similar(_ name: String, candidates: [Candidate], apps: [App]) -> [String] {
+    package static func similar(_ name: String, candidates: [Candidate], apps: [App]) -> [String] {
         let lower = name.trimmingCharacters(in: .whitespaces).lowercased()
         func contains(_ names: [String], _ bundleID: String?) -> Bool {
             names.contains { $0.lowercased().contains(lower) } || bundleID?.lowercased().contains(lower) == true
@@ -50,13 +50,13 @@ public enum LeftoverSearch {
     }
 
     /// macOS's own apps (Photos, Notes, Finder, Safari, …): not in /Applications, but very much installed.
-    public static func macOSApps() -> [App] {
+    package static func macOSApps() -> [App] {
         AppFinder.installedApps(in: ["/System/Applications", "/System/Applications/Utilities", "/System/Library/CoreServices",
                                      "/System/Cryptexes/App/System/Applications"])
     }
 
     /// The folders a command is looked for in: the PATH, plus where Homebrew and ~/.local put theirs.
-    public static var commandFolders: [String] {
+    package static var commandFolders: [String] {
         let path = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
         return (path + ["/opt/homebrew/bin", Paths.home + "/.local/bin"]).filter { $0.hasPrefix("/") }
     }
@@ -65,7 +65,7 @@ public enum LeftoverSearch {
     /// the dotfiles a command-line tool leaves (~/.config/<name>, …) and the rest of the home folder's dot
     /// folders with `name` as a whole word (`.dotfile`). What another app on this Mac claims, by bundle ID or
     /// by name, is left out, and so are dotfiles macOS's own tool of that name uses.
-    public static func find(_ name: String, others: [App]) -> [Leftover] {
+    package static func find(_ name: String, others: [App]) -> [Leftover] {
         find(name, home: Paths.home, temp: Paths.userTempFolders, toolFolders: Leftovers.macOSToolFolders, others: others)
     }
 

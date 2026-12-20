@@ -68,14 +68,14 @@ public struct RemovalPlan: Sendable {
         let notes: [String: String]
 
         /// Uninstall leftovers that only matched because their name looks like the app's.
-        public static func fuzzy(_ paths: [String]) -> Doubtful {
+        package static func fuzzy(_ paths: [String]) -> Doubtful {
             Doubtful(paths: paths, one: "fuzzy match", many: "fuzzy matches", why: "only the name looks alike", notes: [:])
         }
 
         /// Brew leftovers when the cask's zap list names some that may not be the app's alone (`zap`, see
         /// `ZapList`): asked about together with the fuzzy matches. Each fuzzy one says so in its note; the
         /// zap-list ones get theirs from the plan's `notes`.
-        public static func uncertain(fuzzy: [String], zap: [String]) -> Doubtful {
+        package static func uncertain(fuzzy: [String], zap: [String]) -> Doubtful {
             Doubtful(paths: fuzzy + zap, one: "uncertain item", many: "uncertain items",
                      why: "they may belong to another app too",
                      notes: Dictionary(fuzzy.map { ($0, "fuzzy match") }, uniquingKeysWith: { first, _ in first }))
@@ -83,13 +83,13 @@ public struct RemovalPlan: Sendable {
 
         /// Files in the home folder's dot folders (~ itself, ~/.config, ~/.local/share, …) with the app's name
         /// in them as a whole word: outside ~/Library, where any program may use that word too.
-        public static func dotfiles(_ paths: [String]) -> Doubtful {
+        package static func dotfiles(_ paths: [String]) -> Doubtful {
             Doubtful(paths: paths, one: "dotfile", many: "dotfiles",
                      why: "outside ~/Library, named after the app; another program may use them too", notes: [:])
         }
 
         /// The exact dotfiles (`~/.config/<name>`, …) of the formulae brew autoremoves with a package (see `BrewFlow`).
-        public static func autoremoved(_ paths: [String]) -> Doubtful {
+        package static func autoremoved(_ paths: [String]) -> Doubtful {
             Doubtful(paths: paths, one: "dotfile", many: "dotfiles",
                      why: "named exactly after a formula brew removes as unneeded; another program may use them too",
                      notes: [:])
@@ -97,14 +97,14 @@ public struct RemovalPlan: Sendable {
 
         /// Files named after a program inside the app, like its updater (see `Helpers`); `notes` holds each one's
         /// helper. Another app of the same maker may use them too.
-        public static func helpers(_ notes: [String: String]) -> Doubtful {
+        package static func helpers(_ notes: [String: String]) -> Doubtful {
             Doubtful(paths: Array(notes.keys), one: "file of the app's helpers", many: "files of the app's helpers",
                      why: "named after a program inside the app, like its updater; another app of the same maker may use it too",
                      notes: notes)
         }
 
         /// Library items no installed app claims; `notes` holds each one's confidence.
-        public static func orphans(_ notes: [String: String]) -> Doubtful {
+        package static func orphans(_ notes: [String: String]) -> Doubtful {
             Doubtful(paths: Array(notes.keys), one: "orphan", many: "orphans", why: "no installed app claims them",
                      notes: notes)
         }
@@ -136,7 +136,7 @@ public struct RemovalPlan: Sendable {
     /// block gets its own place in the plan and its own question, in this order, so they never go along on
     /// the same "y" as the sure ones, nor on each other's. A path in two blocks belongs to the first.
     /// `privacy`: apps among `paths` whose privacy permissions are offered for a reset.
-    public init(paths: [String], doubtful: [Doubtful] = [], privacy: [PrivacyReset] = []) {
+    package init(paths: [String], doubtful: [Doubtful] = [], privacy: [PrivacyReset] = []) {
         self.init(paths: paths, doubtful: doubtful, privacy: privacy, home: Paths.home)
     }
 

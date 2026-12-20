@@ -26,14 +26,16 @@ public struct App: Sendable, Equatable {
     }
 }
 
-public enum AppFinder {
-    public static var defaultFolders: [String] {
-        ["/Applications", "/Applications/Utilities", Paths.home + "/Applications"]
+package enum AppFinder {
+    package static var defaultFolders: [String] { folders(home: Paths.home) }
+
+    static func folders(home: String) -> [String] {
+        ["/Applications", "/Applications/Utilities", home + "/Applications"]
     }
 
     /// Every .app in `folders`, plus one level of subfolders (like /Applications/Microsoft Office/).
     /// Symlinked apps (e.g. /Applications/Safari.app, which points into the sealed system) are skipped.
-    public static func installedApps(in folders: [String] = defaultFolders) -> [App] {
+    package static func installedApps(in folders: [String] = defaultFolders) -> [App] {
         var seen = Set<String>()
         var apps: [App] = []
         func add(_ path: String) {
@@ -55,7 +57,7 @@ public enum AppFinder {
     /// Reads one .app bundle. Nil if it isn't a real folder.
     /// iPhone/iPad apps on a Mac are wrapped: their Info.plist is in WrappedBundle/, and they come
     /// from the App Store when Wrapper/iTunesMetadata.plist is there.
-    public static func load(_ path: String) -> App? {
+    package static func load(_ path: String) -> App? {
         guard isRealFolder(path) else { return nil }
         let plist = Paths.exists(path + "/Contents/Info.plist") ? "/Contents/Info.plist" : "/WrappedBundle/Info.plist"
         let info = NSDictionary(contentsOfFile: path + plist) as? [String: Any] ?? [:]
@@ -71,7 +73,7 @@ public enum AppFinder {
 
     /// True for an app bundle: a real folder named *.app with an Info.plist (in Contents/, or in
     /// WrappedBundle/ for an iPhone/iPad app). Any other folder is never taken for an app.
-    public static func isAppBundle(_ path: String) -> Bool {
+    package static func isAppBundle(_ path: String) -> Bool {
         path.lowercased().hasSuffix(".app") && isRealFolder(path)
             && (Paths.exists(path + "/Contents/Info.plist") || Paths.exists(path + "/WrappedBundle/Info.plist"))
     }

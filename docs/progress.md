@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-20 (evening): phase 18 built, what Kruimel needs from TidyCore: `unknown` apps when brew fails or answers incompletely, every app of a cask is the cask's, `package` access for what only the command may use, `JunkList`. 265 tests, the old ones unchanged; 21 dry runs and screens the same as 2.4.0. Version bumped to **2.5.0** (his choice), **not installed, not pushed**: until then the installed 2.4.0 still calls a cask's app `manual` when brew fails. Waiting for his dry runs.
+
 2026-12-20 (later): phase 17 closed: the uninstall list and its plan come from TidyCore (one line below; details in `docs/history.md`). His dry runs of Telegram and UTM fine. 247 tests. Not installed: the command shows and does the same, so the version stays 2.4.0. Pushed.
 
 2026-12-20: phase 16 closed: TidyCore ready for the GUI (one line below; details in `docs/history.md`). His dry runs and two real uninstalls fine. Then his extra rule: `execute` does nothing when a sure item in the plan needs sudo (never half an uninstall; taydic in Terminal does those). 238 tests. CLI and TUI compared with 2.3.0 again: the same. Installed as **2.4.0**, checked with `cmp` and `--version`, pushed.
@@ -28,7 +30,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Nothing planned here; the GUI (`~/tidy-gui`) can use `UninstallList` and `Remover.execute`. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
+His dry runs of phase 18, then install 2.5.0 and push when he says so. After that the GUI (`~/tidy-gui`) can use `Candidates`, `UninstallList`, `JunkList` and `Remover.execute`; what has to change in its docs is in `docs/history.md` (phase 18). Phase 19 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 

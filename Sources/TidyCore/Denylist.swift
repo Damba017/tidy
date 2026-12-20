@@ -1,10 +1,10 @@
 import Foundation
 
 /// Paths taydic never offers to remove, whatever the matching says.
-public enum Denylist {
+package enum Denylist {
     /// Why `path` may never be removed, or nil if it may be offered.
     /// `own`: the program that's running now (see `Paths.ownProgram`); it never removes itself.
-    public static func reason(for path: String, home: String = Paths.home, own: [String] = Paths.ownProgram) -> String? {
+    package static func reason(for path: String, home: String = Paths.home, own: [String] = Paths.ownProgram) -> String? {
         // Compare resolved paths only, or a symlink (/tmp → /private/tmp) slips past every rule.
         let path = Paths.normalize(path)
         let home = Paths.realPath(home) ?? home
@@ -46,7 +46,7 @@ public enum Denylist {
         return fromMacOS
     }
 
-    public static let sipReason = "protected by System Integrity Protection"
+    package static let sipReason = "protected by System Integrity Protection"
     static let ownReason = "the program that's running now"
     static let macOSTemplateReason = "macOS's own, installed with macOS"
 

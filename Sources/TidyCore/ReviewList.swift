@@ -159,7 +159,7 @@ extension ReviewList {
     /// One group of the list from these paths (shared by uninstall and leftovers).
     /// Protected or missing paths never make it into the list; the ones macOS privacy protection
     /// keeps taydic out of, and the ones SIP protects, are returned separately so the user hears about them.
-    public static func group(title: String, detail: String, entries: [(path: String, label: String, checked: Bool)])
+    package static func group(title: String, detail: String, entries: [(path: String, label: String, checked: Bool)])
         -> (group: Group, privacyProtected: [String], sipProtected: [String]) {
         group(title: title, detail: detail, entries: entries, home: Paths.home)
     }

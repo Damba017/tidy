@@ -13,13 +13,23 @@ public struct UninstallList: Sendable {
     public let sipProtected: [String]
     /// What of the helpers' files stayed, and why (see `Helpers`): whole sentences.
     public let kept: [String]
+    /// Not in the list: what taydic doesn't remove itself, and why (see `find(for:)` with candidates): whole sentences.
+    public private(set) var refused: [String] = []
     /// The helper of each of its helpers' files, by path.
     let helperNotes: [String: String]
     let home: String
 
-    /// Looks for what `apps` left behind on this Mac.
-    public static func find(for apps: [App]) -> UninstallList {
-        UninstallList(apps: apps, home: Paths.home, find: Leftovers.find(for:))
+    /// Looks for what the apps among `candidates` left behind on this Mac. Homebrew's packages and an app that may
+    /// be Homebrew's (`.unknown`) are refused: nothing of them is in the list, nor in its plan.
+    public static func find(for candidates: [Candidate]) -> UninstallList {
+        find(for: candidates, home: Paths.home, find: Leftovers.find(for:))
+    }
+
+    static func find(for candidates: [Candidate], home: String,
+                     find: (App) -> (leftovers: [Leftover], notes: [String: String], kept: [String])) -> UninstallList {
+        var list = UninstallList(apps: candidates.filter { $0.refusal == nil }.compactMap(\.app), home: home, find: find)
+        list.refused = candidates.compactMap(\.refusal)
+        return list
     }
 
     /// Same, with the home folder and the search passed in. No defaults on purpose, for the tests.
@@ -72,5 +82,16 @@ public struct UninstallList: Sendable {
         return RemovalPlan(paths: selected,
                            doubtful: [.fuzzy(labelled(.fuzzy)), .dotfiles(labelled(.dotfile)), .helpers(notes)],
                            privacy: apps.compactMap { Tccutil.reset(for: $0, others: others($0)) }, home: home)
+    }
+}
+
+extension Candidate {
+    /// Why taydic never removes this itself, or nil when it's an app it can.
+    public var refusal: String? {
+        switch source {
+        case .brewCask, .brewFormula: "\(name) is Homebrew's (\(package?.name ?? name)): brew removes it."
+        case .unknown: "\(name) can't be uninstalled now: it may be Homebrew's. " + (unknownReason ?? "")
+        case .appStore, .manual: nil
+        }
     }
 }

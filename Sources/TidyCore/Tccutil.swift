@@ -2,10 +2,10 @@ import Foundation
 
 /// Resets what macOS's privacy protection (TCC) remembers about an app: access to your Downloads folder,
 /// the camera, and so on. Otherwise a new install of the app silently gets the old permissions back.
-public enum Tccutil {
+package enum Tccutil {
     /// The reset for `app`, or nil: without a bundle ID (or an odd one), or when another app on this Mac
     /// has the same bundle ID (a second copy, Xcode-beta next to Xcode), whose permissions would go too.
-    public static func reset(for app: App, others: [App]) -> RemovalPlan.PrivacyReset? {
+    package static func reset(for app: App, others: [App]) -> RemovalPlan.PrivacyReset? {
         guard let id = app.bundleID, let first = id.first, first.isLetter || first.isNumber,
               id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }),
               !others.contains(where: { $0.bundleID?.lowercased() == id.lowercased() }) else { return nil }
