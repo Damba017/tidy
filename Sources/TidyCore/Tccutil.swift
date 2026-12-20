@@ -19,7 +19,7 @@ public enum Tccutil {
     }
 
     /// Runs /usr/bin/tccutil and returns its exit status, with what it said on stderr.
-    public static func run(_ arguments: [String]) -> (status: Int32, message: String) {
+    static func run(_ arguments: [String]) -> (status: Int32, message: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
         process.arguments = arguments

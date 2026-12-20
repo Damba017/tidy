@@ -20,14 +20,51 @@ public struct RemovalPlan: Sendable {
         public var isDoubtful: Bool { doubt != nil }
         /// Shown next to a doubtful item, e.g. "high confidence".
         public internal(set) var note: String?
+        /// Which file or folder this was when the plan was made; nil if there was nothing.
+        let identity: Identity?
+
+        init(path: String, size: Int64, status: Status, doubt: Int? = nil, note: String? = nil, identity: Identity? = nil) {
+            self.path = path
+            self.size = size
+            self.status = status
+            self.doubt = doubt
+            self.note = note
+            self.identity = identity ?? Identity(of: path)
+        }
+
+        /// Throws unless `path` (default: the item's own) is still the very item the plan was made for. It says
+        /// nothing about what's inside a folder. What can't be checked counts as changed.
+        func checkUnchanged(at path: String? = nil) throws {
+            guard let now = Identity(of: path ?? self.path) else { throw TidyError("gone since the plan was made") }
+            guard now == identity else { throw TidyError("changed since the plan was made; try again") }
+        }
+    }
+
+    /// What makes a file or folder that one and no other, whatever its name: its volume and inode number.
+    /// Of a symlink: the link's own, never its target's.
+    struct Identity: Equatable, Sendable {
+        let device: dev_t
+        let inode: ino_t
+
+        init(_ st: stat) {
+            device = st.st_dev
+            inode = st.st_ino
+        }
+
+        init?(of path: String) {
+            var st = stat()
+            guard lstat(path, &st) == 0 else { return nil }
+            self.init(st)
+        }
     }
 
     /// The items that are only a guess, and how to talk about them.
     public struct Doubtful: Sendable {
         public let paths: [String]
         let one: String
-        let many: String
-        let why: String
+        /// "fuzzy matches", and why they're doubtful.
+        public let many: String
+        public let why: String
         let notes: [String: String]
 
         /// Uninstall leftovers that only matched because their name looks like the app's.
@@ -88,6 +125,8 @@ public struct RemovalPlan: Sendable {
 
     public let items: [Item]
     let home: String
+    /// The program that's running now, which never removes itself (see `Paths.ownProgram`).
+    let own: [String]
     /// The doubtful blocks, in the order they're asked about.
     let doubts: [Doubtful]
     /// Only for apps that are in the plan and can be moved.
@@ -103,7 +142,7 @@ public struct RemovalPlan: Sendable {
 
     /// `notes`: shown next to those items, sure or doubtful, after the doubtful ones' own.
     init(paths: [String], doubtful: [Doubtful] = [], privacy: [PrivacyReset] = [], notes extra: [String: String] = [:],
-         home: String) {
+         home: String, own: [String] = Paths.ownProgram) {
         let notes = Dictionary((doubtful.flatMap { $0.notes.map { $0 } } + extra.map { $0 }).map { (Paths.normalize($0.key), $0.value) },
                                uniquingKeysWith: { a, _ in a })
         var guesses: [String: Int] = [:]
@@ -115,7 +154,7 @@ public struct RemovalPlan: Sendable {
         for raw in paths {
             let path = Paths.normalize(raw)
             guard seen.insert(path).inserted else { continue }
-            var item = Self.classify(path, home: home)
+            var item = Self.classify(path, home: home, own: own)
             item.doubt = guesses[path]
             item.note = notes[path]
             items.append(item)
@@ -132,14 +171,21 @@ public struct RemovalPlan: Sendable {
         }
         let movable = Set(items.filter { $0.status == .trash || $0.status == .sudo }.map(\.path))
         let resets = privacy.map { PrivacyReset(app: Paths.normalize($0.app), name: $0.name, bundleID: $0.bundleID) }
-        self.init(items: items, home: home, doubts: doubtful, privacy: resets.filter { movable.contains($0.app) })
+        self.init(items: items, home: home, own: own, doubts: doubtful, privacy: resets.filter { movable.contains($0.app) })
     }
 
-    init(items: [Item], home: String, doubts: [Doubtful] = [], privacy: [PrivacyReset] = []) {
+    init(items: [Item], home: String, own: [String] = Paths.ownProgram, doubts: [Doubtful] = [], privacy: [PrivacyReset] = []) {
         self.items = items
         self.home = home
+        self.own = own
         self.doubts = doubts
         self.privacy = privacy
+    }
+
+    /// Throws when `item` may not go (the denylist), or isn't the same item any more as when the plan was made.
+    func check(_ item: Item) throws {
+        if let reason = Denylist.reason(for: item.path, home: home, own: own) { throw TidyError("refused (\(reason))") }
+        try item.checkUnchanged()
     }
 
     public func items(_ status: Status) -> [Item] {
@@ -147,9 +193,9 @@ public struct RemovalPlan: Sendable {
     }
 
     /// First question: sure items that can go to the Trash without root.
-    var sure: [Item] { Self.byFolder(items.filter { $0.status == .trash && !$0.isDoubtful }) }
+    public var sure: [Item] { Self.byFolder(items.filter { $0.status == .trash && !$0.isDoubtful }) }
     /// Then one question per doubtful block, in order: its items, with or without root. Empty blocks are left out.
-    var doubtful: [(doubt: Doubtful, items: [Item])] {
+    public var doubtful: [(doubt: Doubtful, items: [Item])] {
         let movable = items.filter { $0.status == .trash || $0.status == .sudo }
         let blocks = Set(movable.compactMap(\.doubt)).sorted()
         return blocks.map { index in
@@ -157,7 +203,7 @@ public struct RemovalPlan: Sendable {
         }
     }
     /// Last question: sure items that need root.
-    var root: [Item] { Self.byFolder(items.filter { $0.status == .sudo && !$0.isDoubtful }) }
+    public var root: [Item] { Self.byFolder(items.filter { $0.status == .sudo && !$0.isDoubtful }) }
 
     /// `items` with the ones in the same folder together, the order the plan shows them in (and moves them in).
     static func byFolder(_ items: [Item]) -> [Item] {
@@ -220,8 +266,8 @@ public struct RemovalPlan: Sendable {
         return Output.grouped(items.map(\.path)) { path, name in byPath[path].map { line($0, name) } ?? "" }
     }
 
-    static func classify(_ path: String, home: String) -> Item {
-        if let reason = Denylist.reason(for: path, home: home) {
+    static func classify(_ path: String, home: String, own: [String]) -> Item {
+        if let reason = Denylist.reason(for: path, home: home, own: own) {
             return Item(path: path, size: 0, status: .blocked(reason))
         }
         var st = stat()
@@ -231,8 +277,8 @@ public struct RemovalPlan: Sendable {
             return Item(path: path, size: 0, status: .blocked(String(cString: strerror(error))))
         }
         switch permission(path, st) {
-        case .user: return Item(path: path, size: Size.allocated(path), status: .trash)
-        case .root: return Item(path: path, size: Size.allocated(path), status: .sudo)
+        case .user: return Item(path: path, size: Size.allocated(path), status: .trash, identity: Identity(st))
+        case .root: return Item(path: path, size: Size.allocated(path), status: .sudo, identity: Identity(st))
         case .nobody(let reason): return Item(path: path, size: 0, status: .blocked(reason))
         }
     }

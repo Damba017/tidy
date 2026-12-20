@@ -7,6 +7,8 @@ public struct RemovalResult: Sendable {
 }
 
 /// The only way taydic removes anything: show the whole plan, ask, then move to the Trash.
+/// `run` asks in the terminal; `execute` (Execute.swift) is for a GUI that has already asked. Both move
+/// an item with the same steps (RemovalStep.swift).
 public enum Remover {
     /// The answer to the question about the doubtful items.
     public enum Choice: Sendable {
@@ -113,61 +115,24 @@ public enum Remover {
                 : "\(resets.map(\.name).joined(separator: ", ")) (tccutil reset All, per app)"
             if ask("Also reset the privacy permissions of \(which)?") { resetApproved.formUnion(resets.map(\.app)) }
         }
-        /// Runs the approved reset for `item` (never for a path the Trash would refuse); the line to show under it.
-        func resetPermissions(before item: RemovalPlan.Item) -> String? {
-            guard resetApproved.contains(item.path), let reset = plan.privacy.first(where: { $0.app == item.path }),
-                  Denylist.reason(for: item.path, home: plan.home) == nil else { return nil }
-            let command = "tccutil " + Tccutil.reset(reset.bundleID).joined(separator: " ")
-            let (status, message) = tccutil(Tccutil.reset(reset.bundleID))
-            if status == 0 {
-                record { try log.reset(reset.app, "privacy permissions: \(command)") }
-                return "    reset   privacy permissions of \(reset.name)"
-            }
-            result.failed += 1
-            let why = message.isEmpty ? "tccutil failed (exit \(status))" : message
-            record { try log.failed(reset.app, error: "privacy permissions: \(command): \(why)", sudo: false) }
-            return "    FAILED  privacy permissions of \(reset.name): " + why
-        }
-
-        /// Stops the launchd job of `item` before its plist goes, never for a path the Trash would refuse, and logs
-        /// how that went, whatever launchctl answered; the line to show under the item. A daemon's job only
-        /// `withSudo`: launchctl's own message then goes straight to the terminal, so only its exit status is known.
-        func stopJob(before item: RemovalPlan.Item, withSudo: Bool) -> String? {
-            guard let domain = Launchctl.domain(of: item.path), domain == .user || withSudo,
-                  Denylist.reason(for: item.path, home: plan.home) == nil else { return nil }
-            let arguments = Launchctl.bootout(item.path, in: domain)
-            let answer: (status: Int32, message: String)
-            switch domain {
-            case .user: answer = launchctl(arguments)
-            case .system: answer = (sudo(["-n", "/bin/launchctl"] + arguments), "")
-            }
-            let command = ((domain == .system ? ["sudo", "-n", "/bin/launchctl"] : ["launchctl"]) + arguments.dropLast())
-                .joined(separator: " ")
-            let how = "exit \(answer.status)"
-            record { try log.bootout(item.path, command + ": " + how + (answer.message.isEmpty ? "" : ": " + answer.message),
-                                     sudo: domain == .system) }
-            if answer.status == 0 { return "    stopped its launchd job" }
-            // Only launchctl's first line: the second is its stock "Try re-running the command as root", which
-            // misleads here (root doesn't help for the user's own agents). The log keeps the whole message.
-            let message = answer.message.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-            return "    " + (domain == .system ? "sudo launchctl bootout: " : "launchctl bootout: ") + how
-                + (message.isEmpty ? "" : " (\(message))")
+        /// Shows how the item's launchd job and privacy reset went, under the item itself.
+        func underIt(job: String?, reset: (ok: Bool, line: String)?) {
+            job.map(say)
+            reset.map { say($0.line) }
         }
 
         func moveToTrash(_ items: [RemovalPlan.Item]) {
             shownFolder = nil
             for item in items {
-                let stopped = stopJob(before: item, withSudo: false)
-                let reset = resetPermissions(before: item)
-                do {
-                    moved(item, to: try Trash.move(item.path, home: plan.home, using: trashItem), sudo: false)
-                } catch let error as TidyError {
-                    failed(item, error.description, detail: error.detail, sudo: false)
-                } catch {
-                    failed(item, "\(error)", sudo: false)
+                let step = trashOne(item, of: plan, resetPrivacy: resetApproved.contains(item.path), log: log,
+                                    launchctl: launchctl, tccutil: tccutil, trashItem: trashItem, record: record)
+                if let reset = step.reset, !reset.ok { result.failed += 1 }
+                if let destination = step.destination {
+                    moved(item, to: destination, sudo: false)
+                } else {
+                    failed(item, step.error?.description ?? "not moved", detail: step.error?.detail, sudo: false)
                 }
-                stopped.map(say)
-                reset.map(say)
+                underIt(job: step.job, reset: step.reset)
             }
         }
         func total(_ items: [RemovalPlan.Item]) -> String {
@@ -245,8 +210,10 @@ public enum Remover {
                 if sudo(["-v"]) == 0 {
                     shownFolder = nil
                     for (index, item) in root.enumerated() {
-                        if let reason = Denylist.reason(for: item.path, home: plan.home) {
-                            failed(item, "refused (\(reason))", sudo: true)
+                        do {
+                            try plan.check(item)
+                        } catch {
+                            failed(item, "\(error)", sudo: true)
                             continue
                         }
                         // The name in the Trash first: when taydic can't see what's there, nothing is stopped or moved.
@@ -258,8 +225,20 @@ public enum Remover {
                             for rest in root[index...] { failed(rest, "not moved", sudo: true) }
                             break
                         }
-                        let stopped = stopJob(before: item, withSudo: true)
-                        let reset = resetPermissions(before: item)
+                        let isDaemon = Launchctl.domain(of: item.path) == .system
+                        let job = stopJob(before: item, of: plan, log: log, bootout: { arguments in
+                            isDaemon ? (sudo(["-n", "/bin/launchctl"] + arguments), "") : launchctl(arguments)
+                        }, record: record)
+                        let reset = resetApproved.contains(item.path)
+                            ? resetPermissions(before: item, of: plan, log: log, tccutil: tccutil, record: record) : nil
+                        if let reset, !reset.ok { result.failed += 1 }
+                        do {
+                            try plan.check(item)  // again: the last thing before the move
+                        } catch {
+                            failed(item, "\(error)", sudo: true)
+                            underIt(job: job, reset: reset)
+                            continue
+                        }
                         let status = sudo(Sudo.moveCommand(from: item.path, to: destination))
                         if status == 0 && !Paths.exists(item.path) && Paths.exists(destination) {
                             moved(item, to: destination, sudo: true)
@@ -269,8 +248,7 @@ public enum Remover {
                         } else {
                             failed(item, "sudo mv failed (exit \(status))", sudo: true)
                         }
-                        stopped.map(say)
-                        reset.map(say)
+                        underIt(job: job, reset: reset)
                     }
                 } else {
                     say("sudo failed: nothing was moved with sudo.")

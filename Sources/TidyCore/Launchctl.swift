@@ -24,7 +24,7 @@ public enum Launchctl {
 
     /// Runs /bin/launchctl and returns its exit status and what it said (stdout and stderr together, trimmed).
     /// A job that isn't loaded just fails, which is fine: the status and message go to the log as they are.
-    public static func run(_ arguments: [String]) -> (status: Int32, message: String) {
+    static func run(_ arguments: [String]) -> (status: Int32, message: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
         process.arguments = arguments

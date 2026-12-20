@@ -2,17 +2,15 @@ import Foundation
 
 public enum Trash {
     /// Moves `path` to the Trash and returns where it ended up.
-    /// Refuses anything on the denylist, whoever calls it.
-    public static func move(_ path: String) throws -> String {
-        try move(path, home: Paths.home, using: system)
-    }
-
+    /// Refuses anything on the denylist, whoever calls it. Not public: programs that use TidyCore remove
+    /// things through `Remover` only.
     /// The denylist check always runs here; only the final move is `trashItem`,
     /// which tests replace so they can never reach the real Trash.
     /// Errors say why in a few words; macOS's own (long) message is their `detail`, for the log.
-    static func move(_ path: String, home: String, using trashItem: (String) throws -> String) throws -> String {
+    static func move(_ path: String, home: String, own: [String] = Paths.ownProgram,
+                     using trashItem: (String) throws -> String) throws -> String {
         let path = Paths.normalize(path)
-        if let reason = Denylist.reason(for: path, home: home) {
+        if let reason = Denylist.reason(for: path, home: home, own: own) {
             throw TidyError("refused (\(reason))")
         }
         do {
@@ -47,7 +45,7 @@ public enum Trash {
     /// A path in `trashFolder` that isn't taken yet: `name`, `name 2`, `name 3`, … (extension kept).
     /// Throws when it can't tell whether a name is taken (e.g. privacy protection on the Trash):
     /// a guess could move the item onto, or into, something that's already there.
-    public static func freeDestination(for path: String, in trashFolder: String) throws -> String {
+    static func freeDestination(for path: String, in trashFolder: String) throws -> String {
         let name = (path as NSString).lastPathComponent
         let ext = (name as NSString).pathExtension
         let base = ext.isEmpty ? name : (name as NSString).deletingPathExtension

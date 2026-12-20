@@ -3,7 +3,8 @@ import Foundation
 /// Paths taydic never offers to remove, whatever the matching says.
 public enum Denylist {
     /// Why `path` may never be removed, or nil if it may be offered.
-    public static func reason(for path: String, home: String = Paths.home) -> String? {
+    /// `own`: the program that's running now (see `Paths.ownProgram`); it never removes itself.
+    public static func reason(for path: String, home: String = Paths.home, own: [String] = Paths.ownProgram) -> String? {
         // Compare resolved paths only, or a symlink (/tmp → /private/tmp) slips past every rule.
         let path = Paths.normalize(path)
         let home = Paths.realPath(home) ?? home
@@ -28,6 +29,10 @@ public enum Denylist {
         if folders(home: home).contains(where: { $0.lowercased() == lower }) {
             return "standard folder, only what's inside may go"
         }
+        for program in own.map({ $0.lowercased() }) {
+            if lower == program || lower.hasPrefix(program + "/") { return ownReason }
+            if program.hasPrefix(lower + "/") { return "contains the program that's running now" }
+        }
 
         if (path as NSString).lastPathComponent.hasPrefix(".") && isVolumeRoot(Paths.parent(path)) {
             return "hidden system item at the root of a volume"
@@ -42,6 +47,7 @@ public enum Denylist {
     }
 
     public static let sipReason = "protected by System Integrity Protection"
+    static let ownReason = "the program that's running now"
     static let macOSTemplateReason = "macOS's own, installed with macOS"
 
     /// Every path macOS itself lays down outside the system volume, its "data template" (/Library/Application

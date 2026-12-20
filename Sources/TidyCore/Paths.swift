@@ -14,6 +14,34 @@ public enum Paths {
         return path.hasPrefix("/private/var/folders/") && isTempOrCache ? path : nil
     }
 
+    /// The program that's running now, which may never remove itself: its executable, and the .app around it if
+    /// there is one. Asked again every time: macOS knows where it is, also after it was moved.
+    public static var ownProgram: [String] {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))  // PROC_PIDPATHINFO_MAXSIZE
+        let path = proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0
+            ? String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+            : Bundle.main.executablePath
+        return path.map(program(of:)) ?? []
+    }
+
+    /// `executable` and the outermost .app it's in. Never just the folder it's in (what `Bundle.main` says
+    /// for a program without an .app).
+    static func program(of executable: String) -> [String] {
+        let executable = realPath(executable) ?? executable
+        var app: String?
+        var folder = parent(executable)
+        while folder != "/" && !folder.isEmpty {
+            if folder.lowercased().hasSuffix(".app") { app = folder }
+            folder = parent(folder)
+        }
+        return [executable] + (app.map { [$0] } ?? [])
+    }
+
+    /// The home folder of the user's account, whatever `home` says: in a sandboxed app that's its container.
+    static var accountHome: String? {
+        getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) }
+    }
+
     /// The C folder of `userTempFolders`: caches, where $TMPDIR (T) holds temp files.
     public static var userCacheFolder: String? {
         userTempFolders.first { ($0 as NSString).lastPathComponent == "C" }
