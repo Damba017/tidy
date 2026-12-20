@@ -63,8 +63,7 @@ public struct UninstallList: Sendable {
     /// Every path in the list, ticked or not.
     public var paths: [String] { groups.flatMap { $0.items.map(\.path) } }
 
-    /// The plan for `selected`, paths from the list. The command plans only what's ticked; a GUI plans all of
-    /// `paths`, shows that plan and passes what's ticked to `Remover.execute`.
+    /// The plan for `selected`: what's ticked in the list.
     /// The fuzzy matches, the dotfiles and the helpers' files get a block and a question each, and so does
     /// resetting the privacy permissions of each app that goes (the plan drops the others).
     public func plan(for selected: [String]) -> RemovalPlan {
@@ -81,8 +80,7 @@ public struct UninstallList: Sendable {
             .filter { helpers.contains($0.key) }
         return RemovalPlan(paths: selected,
                            doubtful: [.fuzzy(labelled(.fuzzy)), .dotfiles(labelled(.dotfile)), .helpers(notes)],
-                           privacy: apps.compactMap { Tccutil.reset(for: $0, others: others($0)) },
-                           apps: apps.map(\.path), home: home)
+                           privacy: apps.compactMap { Tccutil.reset(for: $0, others: others($0)) }, home: home)
     }
 }
 

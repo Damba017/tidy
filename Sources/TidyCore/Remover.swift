@@ -7,8 +7,7 @@ package struct RemovalResult: Sendable {
 }
 
 /// The only way taydic removes anything: show the whole plan, ask, then move to the Trash.
-/// `run` asks in the terminal; `execute` (Execute.swift) is for a GUI that has already asked. Both move
-/// an item with the same steps (RemovalStep.swift).
+/// What it does to one item is in RemovalStep.swift.
 public enum Remover {
     /// The answer to the question about the doubtful items.
     package enum Choice: Sendable {

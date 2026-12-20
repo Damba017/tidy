@@ -1,6 +1,6 @@
 import Foundation
 
-/// What happens to one item, the same for `Remover.run` (the command) and `Remover.execute` (a GUI):
+/// What `Remover.run` does to one item:
 /// check it, stop its launchd job, reset its app's privacy permissions, check it again, move it to the Trash.
 /// Nothing here asks anything and nothing here uses sudo; `run` adds its own sudo batch on top.
 extension Remover {

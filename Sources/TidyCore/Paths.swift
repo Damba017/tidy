@@ -37,11 +37,6 @@ public enum Paths {
         return [executable] + (app.map { [$0] } ?? [])
     }
 
-    /// The home folder of the user's account, whatever `home` says: in a sandboxed app that's its container.
-    static var accountHome: String? {
-        getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) }
-    }
-
     /// The C folder of `userTempFolders`: caches, where $TMPDIR (T) holds temp files.
     public static var userCacheFolder: String? {
         userTempFolders.first { ($0 as NSString).lastPathComponent == "C" }
