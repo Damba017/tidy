@@ -77,7 +77,7 @@ What the GUI must do itself:
 - Quit the app → make the plan → show it → confirm → `execute` with that same plan, off the main thread.
 - Show from `plan.sure`, `plan.doubtful` (with `doubt.many` and `doubt.why`), `plan.root` and `plan.privacy`, not from its own list: what's inside a planned folder goes with it and isn't an item of its own.
 - Doubtful items start unticked, in a clearly marked section of their own on the confirmation screen (his call). This replaces, for the GUI only, the rule that they never go on the same "y" as the sure ones.
-- Say before confirming what will stay because it needs root. An App Store app itself is root's: its leftovers would go and the app would stay.
+- **An app that needs sudo is refused as a whole** (Damba, 2026-12-20), like every App Store app: the GUI offers nothing of it, not its leftovers either, and points to `taydic uninstall <name>` in Terminal. Never half an uninstall. It needs sudo when `plan.root` isn't empty: the app itself, or one of its sure leftovers (a daemon, a privileged helper). A doubtful item that needs root (`needs sudo` in a doubtful block) doesn't count: it's only a guess, so it just can't be ticked. Only that app is refused, so make one plan per app. Not enforced by the core yet: `execute` only skips the root items themselves.
 - Homebrew packages never through `execute`: brew removes those.
 - Show `stopped`, `privacyProblems` and `logProblem` from the report too.
 
