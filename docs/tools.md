@@ -13,9 +13,9 @@ Checked on 2026-10-21 (read-only): `swift` and `python3` are in `/usr/bin`, `bre
 
 ## Xcode (`/Applications/Xcode.app`)
 
-- **Installed:** by Damba himself, seen 2026-12-20 (version 27.3); how isn't recorded. For the GUI (`~/tidy-gui`), not needed for taydic.
+- **Installed:** by Damba himself, seen 2026-12-20 (version 27.3); how isn't recorded. Not needed for taydic: it builds and tests with the Command Line Tools. Damba may use it for another app, so it stays (his call, 2026-12-20).
 - **Uninstall:** not run and not checked.
-- **Used for:** building the GUI. `xcode-select` must stay on the Command Line Tools: the tests' `-plugin-path` in `Package.swift` points there. To use Xcode's tools for one command: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift build` (checked 2026-12-20 with a throwaway package that uses TidyCore).
+- **Used for:** nothing in this repo. `taydic junk dev` looks for unavailable simulators with `xcrun simctl`, but that isn't found while `xcode-select` is on the Command Line Tools (checked 2026-12-20). It must stay on the Command Line Tools: the tests' `-plugin-path` in `Package.swift` points there. To use Xcode's tools for one command: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift build` (checked 2026-12-20).
 
 ## python3 (`/usr/bin/python3`)
 

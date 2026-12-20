@@ -81,19 +81,27 @@ Done: before the "Uninstall … (via brew)?" question (and in `--dry-run`) taydi
 
 Done: `uninstall` (plain `.app`, App Store, and the brew flow for a cask's app) also offers the folder named exactly after the app or its bundle ID in its maker's folder (`Application Support/Google/Chrome` for `com.google.Chrome`), ticked, labelled `name`/`bundle ID`; never the maker's folder itself or the rest in it; the usual other-app rules. `Leftovers.inMakersFolder` is the helpers' search made general (the helpers use it too, unchanged). Not in `leftovers`. Every earlier test unchanged (his condition). Installed as 2.3.0. Spec: `docs/goal.md` ("The app's folder in its maker's folder"); his answers and the tests: `docs/history.md`.
 
-## Phase 16 — TidyCore ready for the GUI (done ✅ 2026-12-20)
+## Phase 16 — A safer move (done ✅ 2026-12-20)
 
-Done: `TidyCore` as a library product; `Remover.execute` next to `Remover.run` (shared steps, only paths in the plan, no sudo, nothing while a ticked app runs); device + inode checked before every move, for the command too; a program never removes itself. Installed as 2.4.0. Spec: `docs/goal.md` ("For a GUI") and `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
+Done: device + inode checked before every move; a program never removes itself. Installed as 2.4.0. Spec: `docs/rules.md` ("Safety design"). It also had a part for a GUI, taken out again in phase 19. Details: `docs/history.md`.
 
 ## Phase 17 — The uninstall list in TidyCore (done ✅ 2026-12-20)
 
-Done: `UninstallList` (`find`, `plan(for:)`) and `ReviewList.group` in TidyCore put the uninstall list and its plan together, for the command and the GUI: labels, doubtful blocks, what's kept and why, privacy resets. The command's output is unchanged; not installed. How a GUI uses it: `docs/rules.md` ("The GUI"); the tests: `docs/history.md`.
+Done: `UninstallList` (`find`, `plan(for:)`) and `ReviewList.group` in TidyCore put the uninstall list and its plan together: labels, doubtful blocks, what's kept and why, privacy resets. The command's output is unchanged; not installed. Details: `docs/history.md`.
 
-## Phase 18 — What Kruimel needs from TidyCore (done ✅ 2026-12-20)
+## Phase 18 — When brew doesn't answer (done ✅ 2026-12-20)
 
-Done: an app that may be brew's is `unknown` when brew fails or answers incompletely, and can't be removed; every app of a cask is the cask's (`CaskApps.swift`); `package` access for what only the command may use; `JunkList` (list + plan), used by the command too. Version 2.5.0. Spec: `docs/goal.md`; how a GUI uses it: `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
+Done: an app that may be brew's is `unknown` when brew fails or answers incompletely, and can't be removed; every app of a cask is the cask's (`CaskApps.swift`); `JunkList` (list + plan). Installed as 2.5.0. Spec: `docs/goal.md`. Details: `docs/history.md`.
 
-## Phase 19 — Cleanup (not started)
+## Phase 19 — The GUI's code out again (done ✅ 2026-12-20)
+
+Done: everything in TidyCore that only a GUI (Kruimel) used is gone: `Remover.execute` with its selection and report, `RemovalPlan.apps`, `Paths.accountHome`, `UninstallList.refused` and `paths`, `JunkList.find`, `withoutSudo`, `sudoLeftOut`, `brewProblem` and `sipProtected`, `JunkOptions.includeApps`, the library product. **`807d0bc` is the last commit Kruimel builds with**, also on GitHub.
+
+Kept, as taydic uses it or as an extra lock (his choice): the same-item check, "never removes itself" (also the `.app` around it), `unknown`, `UninstallList`, `JunkList`, `RemovalStep.swift`, the refusal of brew's and unknown apps in `UninstallList.find`, the check in `JunkList.plan` that a path is in the list, `package` access, `Brew.parseCasks` (from before the GUI, now only for tests).
+
+Tests that only tested `execute` are gone; what they checked of the command too now goes through `Remover.run` (`PlanCheckTests.swift`, the end of `RemoverTests.swift`, `UninstallListTests.swift`, `JunkListTests.swift`).
+
+## Phase 20 — Cleanup (not started)
 
 Only when Damba says the project is finished or abandoned.
 
