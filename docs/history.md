@@ -133,3 +133,12 @@ Why the snapshot script (`scripts/snap.sh`) looks the way it does:
 - **Not seen for real yet:** `Remover.execute` itself (only fixtures with fakes; the GUI will be the first), and an item that really changed after the plan.
 - **Afterwards, his rule:** an app that needs sudo (every App Store app) is refused by the GUI as a whole and goes to taydic in Terminal, never half an uninstall. The agent agreed and proposed, with his yes, to enforce it in `execute` too: a sure item that needs root stops everything, selected or not; a doubtful one doesn't count. So one plan per app in the GUI.
 - Installed as **2.4.0** and pushed.
+
+## Phase 17 — The uninstall list in TidyCore (2026-12-20)
+
+- **Why:** the GUI must offer exactly what the command offers, so what made the list and its plan moved from `UninstallCommand.swift` into TidyCore (`UninstallList`; `reviewGroup` became `ReviewList.group`). The command keeps the screen, the questions and the texts.
+- **One difference in use:** the command plans only what's ticked; a GUI plans the whole list, shows that plan and passes what's ticked to `Remover.execute`.
+- **Checks by the agent:** 9 new tests; each of 13 mistakes put in a copy made a test fail. The build before and after gave the same output in 13 dry runs and 9 TUI runs (menu, picker, review with guesses ticked, `leftovers`, `junk orphans`, `disk`). A throwaway package used the public API, dry run only: Godot fine, Claude stopped because it was running.
+- **His dry runs:** Telegram (App Store: 31 items, the app itself with sudo) and UTM (5 items, 3 of its QEMUHelper in their own block): fine.
+- **Not seen for real yet:** a real uninstall with this build, and `Remover.execute` outside fixtures and dry runs.
+- Not installed: no difference for the command. Pushed.

@@ -4,7 +4,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
-2026-12-20 (later): phase 17 built: `UninstallList` in TidyCore makes the uninstall list and its plan for the command and the GUI; `reviewGroup` is now `ReviewList.group`. 9 new tests (247); each of 13 mistakes put in a copy made a test fail. The old and new build gave the same output in 13 dry runs and 9 TUI runs. A throwaway package used the new API, dry run only. Not installed, not pushed, version still 2.4.0.
+2026-12-20 (later): phase 17 closed: the uninstall list and its plan come from TidyCore (one line below; details in `docs/history.md`). His dry runs of Telegram and UTM fine. 247 tests. Not installed: the command shows and does the same, so the version stays 2.4.0. Pushed.
 
 2026-12-20: phase 16 closed: TidyCore ready for the GUI (one line below; details in `docs/history.md`). His dry runs and two real uninstalls fine. Then his extra rule: `execute` does nothing when a sure item in the plan needs sudo (never half an uninstall; taydic in Terminal does those). 238 tests. CLI and TUI compared with 2.3.0 again: the same. Installed as **2.4.0**, checked with `cmp` and `--version`, pushed.
 
@@ -28,7 +28,7 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Next step
 
-Damba's dry runs of phase 17, then close it (see `docs/plan.md`); push and install only when he says so. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
+Nothing planned here; the GUI (`~/tidy-gui`) can use `UninstallList` and `Remover.execute`. Phase 18 (Cleanup) only when he says the project is finished or abandoned.
 
 ## Open issues
 
@@ -38,7 +38,7 @@ Damba's dry runs of phase 17, then close it (see `docs/plan.md`); push and insta
 
 ## Current state
 
-taydic **2.4.0** (2.3.0 plus the same-item check and a program never removing itself; `Remover.execute` for the GUI) is installed as `~/.local/bin/taydic` (in his PATH). 238 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
+taydic **2.4.0** (2.3.0 plus the same-item check and a program never removing itself; `Remover.execute` for the GUI) is installed as `~/.local/bin/taydic` (in his PATH); the repo is ahead by phase 17, which changes nothing for the command. 247 tests. His Terminal has Full Disk Access since 2026-10-19, and the agent runs in it (Claude Code in Apple Terminal), so the agent's dry-runs have it too.
 
 ## Finished phases (one line each)
 
@@ -52,3 +52,4 @@ taydic **2.4.0** (2.3.0 plus the same-item check and a program never removing it
 - 14: what brew autoremoves (2026-12-18): named before the brew question (`brew uninstall --dry-run`), afterwards their exact dotfiles and bottles offered (`brew list` before/after + Cellar check); `sqlite`/`cups` as macOS's own tools. Installed as 2.2.0. Details: `docs/history.md`.
 - 15: an app's folder in its maker's folder (2026-12-18): `Leftovers.inMakersFolder` (`Google/Chrome` for `com.google.Chrome`, exact names, ticked, only `uninstall` and the brew flow; the helpers use it too). Installed as 2.3.0. Details: `docs/history.md`.
 - 16: TidyCore ready for the GUI (2026-12-20): library product, `Remover.execute` (only paths in the plan, no sudo, nothing while a ticked app runs), device + inode checked before every move (the command too), a program never removes itself. Installed as 2.4.0. Details: `docs/history.md`.
+- 17: the uninstall list in TidyCore (2026-12-20): `UninstallList` (list + plan) and `ReviewList.group`, for the command and the GUI; the command's output unchanged. Not installed (still 2.4.0). Details: `docs/history.md`.

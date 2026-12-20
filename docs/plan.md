@@ -85,11 +85,9 @@ Done: `uninstall` (plain `.app`, App Store, and the brew flow for a cask's app) 
 
 Done: `TidyCore` as a library product; `Remover.execute` next to `Remover.run` (shared steps, only paths in the plan, no sudo, nothing while a ticked app runs); device + inode checked before every move, for the command too; a program never removes itself. Installed as 2.4.0. Spec: `docs/goal.md` ("For a GUI") and `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
 
-## Phase 17 — The uninstall list in TidyCore (built 2026-12-20, waiting for Damba's dry runs)
+## Phase 17 — The uninstall list in TidyCore (done ✅ 2026-12-20)
 
-Move what puts the uninstall list and its plan together (`uninstallApps`, `group(for:)`, `reviewGroup` in `Sources/tidy/UninstallCommand.swift`) into TidyCore, so the GUI uses the same: labels, doubtful blocks, what's kept and why, privacy resets. With tests; the command's output stays identical.
-
-Built: `UninstallList` (`find`, `plan(for:)`) and `ReviewList.group`. Left: his dry runs, then close the phase (history, one line in progress).
+Done: `UninstallList` (`find`, `plan(for:)`) and `ReviewList.group` in TidyCore put the uninstall list and its plan together, for the command and the GUI: labels, doubtful blocks, what's kept and why, privacy resets. The command's output is unchanged; not installed. How a GUI uses it: `docs/rules.md` ("The GUI"); the tests: `docs/history.md`.
 
 ## Phase 18 — Cleanup (not started)
 
