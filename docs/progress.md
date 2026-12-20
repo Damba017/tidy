@@ -4,6 +4,8 @@ Read this first, every session. Update it in max 5 lines after each completed pl
 
 ## Last step
 
+2026-12-20 (13:00): his test of phase 16 with the new build: both dry runs fine, and a real `uninstall` of Marktplaats (App Store, iPhone app): 10 of 10 moved, 1 with sudo, privacy reset ran, log right, `leftovers marktplaats` finds nothing. So the same-item check works for real, sudo's too. Not shown yet: an app that's running (taydic asked nothing about quitting; he has to say whether it was open).
+
 2026-12-20 (later): phase 16 built, not yet tested by him: `TidyCore` library product, `Remover.execute` for the GUI, device + inode check before every move (the command too), a program never removes itself. 237 tests (the 219 old ones unchanged); every new check was taken out once in a copy, and a test failed each time. Dry-run output identical to 2.3.0: `_plan` on fixtures, `uninstall appcleaner`, `uninstall uv`, `leftovers mozilla`, `junk orphans`, `--help`. Committed locally, not pushed, not installed, version still 2.3.0.
 
 2026-12-20: MIT license added (his choice): `LICENSE`, copyright name `Damba017` (his choice), and a License section in the README. No code changed, no new version.
