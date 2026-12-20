@@ -81,9 +81,9 @@ Done: before the "Uninstall … (via brew)?" question (and in `--dry-run`) taydi
 
 Done: `uninstall` (plain `.app`, App Store, and the brew flow for a cask's app) also offers the folder named exactly after the app or its bundle ID in its maker's folder (`Application Support/Google/Chrome` for `com.google.Chrome`), ticked, labelled `name`/`bundle ID`; never the maker's folder itself or the rest in it; the usual other-app rules. `Leftovers.inMakersFolder` is the helpers' search made general (the helpers use it too, unchanged). Not in `leftovers`. Every earlier test unchanged (his condition). Installed as 2.3.0. Spec: `docs/goal.md` ("The app's folder in its maker's folder"); his answers and the tests: `docs/history.md`.
 
-## Phase 16 — TidyCore ready for the GUI (built 2026-12-20, waiting for Damba's test)
+## Phase 16 — TidyCore ready for the GUI (done ✅ 2026-12-20)
 
-`TidyCore` as a library product; `Remover.execute` next to `Remover.run` (shared steps, only paths in the plan, no sudo, nothing while a ticked app runs); device + inode checked before every move, for the command too; a program never removes itself. Spec: `docs/goal.md` ("For a GUI") and `docs/rules.md` ("The GUI"). Left: his dry-runs, and before an install one real uninstall of an app that's running at that moment (a dry run can't show the inode check).
+Done: `TidyCore` as a library product; `Remover.execute` next to `Remover.run` (shared steps, only paths in the plan, no sudo, nothing while a ticked app runs); device + inode checked before every move, for the command too; a program never removes itself. Spec: `docs/goal.md` ("For a GUI") and `docs/rules.md` ("The GUI"); his answers and the tests: `docs/history.md`.
 
 ## Phase 17 — The uninstall list in TidyCore (not started, right after phase 16)
 
